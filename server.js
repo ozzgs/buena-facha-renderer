@@ -6,25 +6,22 @@ const { execFile, execFileSync } = require('child_process');
 const { promisify } = require('util');
 const { chromium } = require('playwright');
 const {
-  renderCoverSlide,
-  renderProductSlide,
-  renderAccessoriesGridSlide,
-  renderCtaSlide
-} = require('./templates');
-const {
-  renderReelBackground,
-  renderReelHeroFrame,
-  renderReelFrameOverlay,
-  renderReelHookOverlay,
-  renderReelPricesOverlay,
-  renderReelCtaOverlay,
-  renderReelCover
-} = require('./reelTemplates');
+  renderAmbientBg,
+  renderHeroSupersampled,
+  renderProFrameOverlay,
+  renderProHookOverlay,
+  renderProPiecesOverlay,
+  renderDmNotificationBanner,
+  renderProCtaOverlay,
+  renderProCover,
+  renderTop3SlideOverlay,
+  renderTop3Collage
+} = require('./reelProTemplates');
 
 const execFileAsync = promisify(execFile);
 
 const app = express();
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '12mb' }));
 
 const PORT = process.env.PORT || 3000;
 const RENDER_SECRET = process.env.RENDER_SECRET || 'BUENA_FACHA_2026';
@@ -70,18 +67,14 @@ function checkFfmpegAvailable() {
 
 const FFMPEG_OK = checkFfmpegAvailable();
 
-const MAIN_TYPES = new Set([
-  'abrigo', 'saco', 'chamarra', 'sobrecamisa', 'chaleco',
-  'sueter', 'sudadera', 'camisa', 'playera', 'polo',
-  'pantalon', 'jeans', 'bermuda', 'calzado'
-]);
+const EXCLUDED_TYPES = new Set(['calcetines', 'calcetin', 'calcetas', 'socks', 'medias']);
 
 const TYPE_PRIORITY = {
   abrigo: 1, saco: 1, chamarra: 1, sobrecamisa: 1, chaleco: 2,
   sueter: 3, sudadera: 3, camisa: 3, polo: 3, playera: 4,
   pantalon: 5, jeans: 5, bermuda: 5,
-  calzado: 6,
-  reloj: 7, cinturon: 8, bufanda: 9, panuelo: 9, gorro: 9, corbata: 9, lentes: 9, calcetines: 10
+  calzado: 6, botas: 6, tenis: 6,
+  reloj: 7, cinturon: 8, bolso: 8, lentes: 9, gorro: 9, bufanda: 9, panuelo: 9, corbata: 9
 };
 
 let browserInstance = null;
@@ -133,8 +126,7 @@ async function uploadToSupabase(storagePath, buffer, contentType = 'image/jpeg')
     const errText = await res.text();
     throw new Error(`Supabase Storage HTTP ${res.status}: ${errText}`);
   }
-  const ts = Date.now();
-  return `${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_BUCKET}/${storagePath}?v=${ts}`;
+  return `${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_BUCKET}/${storagePath}?v=${Date.now()}`;
 }
 
 function saveLocally(subDir, fileName, buffer, req) {
@@ -145,41 +137,25 @@ function saveLocally(subDir, fileName, buffer, req) {
   return `${base}/renders/${subDir}/${fileName}?v=${Date.now()}`;
 }
 
-function parsePrice(val) {
-  const cleaned = String(val == null ? '' : val).replace(/[^0-9.]/g, '');
-  const n = parseFloat(cleaned);
-  return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
-function splitMainAndAccessories(prendas) {
-  const normalized = prendas.map((p, idx) => ({
-    ...p,
-    _idx: idx,
-    _tipo: String(p.tipo || '').trim().toLowerCase(),
-    _precio: parsePrice(p.precio)
-  }));
-
-  normalized.sort((a, b) => {
-    const pa = TYPE_PRIORITY[a._tipo] || 50;
-    const pb = TYPE_PRIORITY[b._tipo] || 50;
-    return pa !== pb ? pa - pb : a._idx - b._idx;
-  });
-
-  const mainCandidates = normalized.filter((p) => MAIN_TYPES.has(p._tipo));
-  const accCandidates = normalized.filter((p) => !MAIN_TYPES.has(p._tipo));
-
-  const mainItems = mainCandidates.slice(0, 4);
-  const overflowMain = mainCandidates.slice(4);
-  const accItems = [...overflowMain, ...accCandidates];
-
-  if (mainItems.length === 0 && normalized.length > 0) {
-    return {
-      mainItems: normalized.slice(0, 4),
-      accItems: normalized.slice(4)
-    };
-  }
-
-  return { mainItems, accItems };
+function filterVisibleItems(prendasRaw) {
+  return (Array.isArray(prendasRaw) ? prendasRaw : [])
+    .filter((p) => {
+      const t = String(p.tipo || '').trim().toLowerCase();
+      const name = String(p.pieza || p.nombre_producto || '').trim().toLowerCase();
+      if (EXCLUDED_TYPES.has(t)) return false;
+      if (/\bcalcet(in|ines|as?)\b/i.test(name)) return false;
+      return true;
+    })
+    .map((p, idx) => ({
+      ...p,
+      _idx: idx,
+      _tipo: String(p.tipo || '').trim().toLowerCase()
+    }))
+    .sort((a, b) => {
+      const pa = TYPE_PRIORITY[a._tipo] || 50;
+      const pb = TYPE_PRIORITY[b._tipo] || 50;
+      return pa !== pb ? pa - pb : a._idx - b._idx;
+    });
 }
 
 function verifyToken(req, res) {
@@ -195,19 +171,24 @@ app.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'buena-facha-reel-renderer',
-    version: '2.0.0',
+    version: '3.0.0',
     supabase_configured: Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY),
     ffmpeg_available: FFMPEG_OK,
-    audio_tracks_count: listAudioTracks().length
+    audio_tracks_count: listAudioTracks().length,
+    endpoints: ['/render-reel-pro', '/render-reel-top3', '/render-reel']
   });
 });
 
 /**
- * ENDPOINT PRINCIPAL: POST /render-reel
- * Genera un Reel vertical 9:16 (1080x1920, 7.5s, 30fps, H.264 + AAC) usando SOLO tu imagen principal (imagen_url)
- * + zoom suave + precios limpios en 3 tiempos + música libre de derechos rotativa + cover JPEG 9:16.
+ * ENDPOINT 1: POST /render-reel-pro (y alias /render-reel)
+ * Reel dinámico 9:16 (8.0s, 30fps, H.264 + AAC) SIN PRECIOS ni calcetines:
+ *  - Toma 1 (0.0 - 1.8s): Acercamiento al torso/capa superior + Hook cinético
+ *  - Corte con flash sutil a 1.8s
+ *  - Toma 2 (1.8 - 3.6s): Acercamiento a pantalón, calzado y accesorios visibles + chips de prendas (sin precios)
+ *  - Corte con flash sutil a 3.6s
+ *  - Toma 3 (3.6 - 8.0s): Revelación completa del look + barra de progreso dorada + notificación animada de DM bajando a los 5.0s + CTA LINK/FACHAXX
  */
-app.post('/render-reel', async (req, res) => {
+async function handleRenderReelPro(req, res) {
   if (!verifyToken(req, res)) return;
   if (!FFMPEG_OK) {
     return res.status(500).json({ ok: false, error: 'ffmpeg no está instalado en el contenedor' });
@@ -215,115 +196,133 @@ app.post('/render-reel', async (req, res) => {
 
   const outfit = req.body?.outfit || {};
   const prendasRaw = Array.isArray(req.body?.prendas) ? req.body.prendas : [];
-  const hookTitulo = String(req.body?.hook_portada || outfit.nombre || 'Outfit completo en Mercado Libre').trim();
+  const hookTitulo = String(req.body?.hook_portada || outfit.nombre || 'Cómo elevar tu estilo hoy').trim();
 
   if (!outfit.id_outfit || !outfit.imagen_url) {
     return res.status(400).json({ ok: false, error: 'Falta outfit.id_outfit o outfit.imagen_url' });
   }
 
   const outfitSlug = String(outfit.id_outfit).toLowerCase().replace(/[^a-z0-9_-]/g, '');
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-reel-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-pro-'));
   let context = null;
 
   try {
-    // 1. Pre-descargar únicamente tu imagen principal del look (cero fotos recortadas de ML)
     const coverImageSrc = await fetchAsDataUri(outfit.imagen_url);
-    const { mainItems, accItems } = splitMainAndAccessories(prendasRaw);
-
-    const totalBaseMxn = mainItems.reduce((acc, p) => acc + p._precio, 0);
-    const totalCompletoMxn = prendasRaw.reduce((acc, p) => acc + parsePrice(p.precio), 0);
-    const preciosValidos = prendasRaw.map((p) => parsePrice(p.precio)).filter((v) => v > 0);
-    const minPrecioMxn = preciosValidos.length > 0 ? Math.min(...preciosValidos) : 0;
-    const accPrecios = accItems.map((p) => p._precio).filter((v) => v > 0);
-    const minAccPrecio = accPrecios.length > 0 ? Math.min(...accPrecios) : 0;
-    const totalPiezas = prendasRaw.length || mainItems.length || 8;
+    const visibleItems = filterVisibleItems(prendasRaw);
+    const visibleCount = visibleItems.length || 6;
 
     const bgPath = path.join(tmpDir, 'bg.jpg');
     const heroPath = path.join(tmpDir, 'hero.jpg');
     const framePath = path.join(tmpDir, 'frame.png');
     const hookPath = path.join(tmpDir, 'hook.png');
-    const pricesPath = path.join(tmpDir, 'prices.png');
+    const piecesPath = path.join(tmpDir, 'pieces.png');
+    const dmBannerPath = path.join(tmpDir, 'dm_banner.png');
     const ctaPath = path.join(tmpDir, 'cta.png');
     const coverPath = path.join(tmpDir, 'cover.jpg');
     const outMp4Path = path.join(tmpDir, 'reel.mp4');
 
-    // 2. Renderizar capas nítidas con Playwright
     const browser = await getBrowser();
     context = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
 
-    // 2a. Fondo ambiental 1080x1920
-    await page.setContent(renderReelBackground({ coverImageSrc }), { waitUntil: 'load', timeout: 20000 });
+    await page.setContent(renderAmbientBg({ coverImageSrc }), { waitUntil: 'load', timeout: 20000 });
     await page.screenshot({ path: bgPath, type: 'jpeg', quality: 90 });
 
-    // 2b. Portada estática 1080x1920 para Instagram cover_url
     await page.setContent(
-      renderReelCover({ outfit, hookTitulo, minPrecioMxn, totalPiezas, coverImageSrc }),
+      renderProCover({ outfit, hookTitulo, visibleCount, coverImageSrc }),
       { waitUntil: 'load', timeout: 20000 }
     );
     await page.screenshot({ path: coverPath, type: 'jpeg', quality: 92 });
 
-    // 2c. Capas PNG transparentes (1080x1920)
-    await page.setContent(renderReelFrameOverlay({ outfit }), { waitUntil: 'load', timeout: 15000 });
+    const idLabel = String(outfit.id_outfit || '').trim().toUpperCase();
+    await page.setContent(
+      renderProFrameOverlay({ labelLeft: 'BUENA FACHA' + (idLabel ? ' • ' + idLabel : ''), labelRight: 'SIN PRECIOS • SOLO ESTILO' }),
+      { waitUntil: 'load', timeout: 15000 }
+    );
     await page.screenshot({ path: framePath, type: 'png', omitBackground: true });
 
     await page.setContent(
-      renderReelHookOverlay({ outfit, hookTitulo, minPrecioMxn, totalPiezas }),
+      renderProHookOverlay({ outfit, hookTitulo, visibleCount }),
       { waitUntil: 'load', timeout: 15000 }
     );
     await page.screenshot({ path: hookPath, type: 'png', omitBackground: true });
 
     await page.setContent(
-      renderReelPricesOverlay({ mainItems, accCount: accItems.length, minAccPrecio, totalBaseMxn }),
+      renderProPiecesOverlay({ outfit, visibleItems }),
       { waitUntil: 'load', timeout: 15000 }
     );
-    await page.screenshot({ path: pricesPath, type: 'png', omitBackground: true });
+    await page.screenshot({ path: piecesPath, type: 'png', omitBackground: true });
 
-    await page.setContent(renderReelCtaOverlay({ outfit, totalPiezas }), { waitUntil: 'load', timeout: 15000 });
+    await page.setContent(renderProCtaOverlay({ outfit }), { waitUntil: 'load', timeout: 15000 });
     await page.screenshot({ path: ctaPath, type: 'png', omitBackground: true });
 
-    // 2d. Hero 4:5 supersampled (1620x2025) para zoom fluido sin perder nitidez
+    // Banner animado de notificación DM (1080x230)
+    await page.setViewportSize({ width: 1080, height: 230 });
+    await page.setContent(renderDmNotificationBanner({ outfit }), { waitUntil: 'load', timeout: 15000 });
+    await page.screenshot({ path: dmBannerPath, type: 'png', omitBackground: true });
+
+    // Hero supersampled 4:5 (1620x2025)
     await page.setViewportSize({ width: 1620, height: 2025 });
-    await page.setContent(renderReelHeroFrame({ coverImageSrc }), { waitUntil: 'load', timeout: 20000 });
+    await page.setContent(renderHeroSupersampled({ coverImageSrc }), { waitUntil: 'load', timeout: 20000 });
     await page.screenshot({ path: heroPath, type: 'jpeg', quality: 94 });
 
     await context.close();
     context = null;
 
-    // 3. Seleccionar pista de audio libre de derechos (o sintetizar respaldo silencioso/ambiente si no hay carpeta)
     const audioTrackPath = pickAudioTrack();
     const audioTrackName = audioTrackPath ? path.basename(audioTrackPath) : 'synthetic_ambient';
-
     const audioInputArgs = audioTrackPath
       ? ['-stream_loop', '-1', '-i', audioTrackPath]
-      : ['-f', 'lavfi', '-i', 'sine=frequency=220:duration=7.5'];
+      : ['-f', 'lavfi', '-i', 'sine=frequency=220:duration=8.0'];
 
     const audioFilter = audioTrackPath
-      ? `[6:a]atrim=0:7.5,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.35,afade=t=out:st=6.7:d=0.8,volume=0.42[aout]`
-      : `[6:a]atrim=0:7.5,volume=0.02[aout]`;
+      ? `[7:a]atrim=0:8.0,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.25,afade=t=out:st=7.2:d=0.8,volume=0.45[aout]`
+      : `[7:a]atrim=0:8.0,volume=0.02[aout]`;
 
-    // 4. Ensamblar MP4 H.264 1080x1920 30fps (7.5s = 225 frames) con ffmpeg
+    // 3 tomas dinámicas concatenadas (1.8s + 1.8s + 4.4s = 8.0s = 240 frames @30fps)
     const filterComplex = [
-      `[1:v]zoompan=z='1+0.07*(on/225)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=225:s=1080x1350:fps=30[hero]`,
-      `[0:v][hero]overlay=x=0:y=215:shortest=1[v0]`,
-      `[v0][2:v]overlay=0:0:shortest=1[base]`,
-      `[3:v]format=rgba,fade=t=in:st=0:d=0.25:alpha=1,fade=t=out:st=2.15:d=0.3:alpha=1[ov1]`,
-      `[4:v]format=rgba,fade=t=in:st=2.30:d=0.3:alpha=1,fade=t=out:st=5.10:d=0.3:alpha=1[ov2]`,
-      `[5:v]format=rgba,fade=t=in:st=5.25:d=0.3:alpha=1[ov3]`,
-      `[base][ov1]overlay=0:0:enable='between(t,0,2.50)'[s1]`,
-      `[s1][ov2]overlay=0:0:enable='between(t,2.25,5.45)'[s2]`,
-      `[s2][ov3]overlay=0:0:enable='between(t,5.20,7.50)',format=yuv420p[vout]`,
+      // Split hero en 3 flujos para 3 encuadres distintos
+      `[1:v]split=3[h1][h2][h3]`,
+      // Toma 1 (0.0-1.8s, 54f): Close-up superior (torso/prenda estrella) a pantalla completa 1080x1920
+      `[h1]zoompan=z='1.45+0.12*(on/54)':x='iw/2-(iw/zoom/2)':y='ih*0.24-(ih/zoom/2)':d=54:s=1080x1920:fps=30,format=yuv420p,setsar=1[shot1]`,
+      // Toma 2 (1.8-3.6s, 54f): Close-up inferior (pantalón, calzado y accesorios laterales) a pantalla completa 1080x1920
+      `[h2]zoompan=z='1.42+0.10*(on/54)':x='iw/2-(iw/zoom/2)':y='ih*0.70-(ih/zoom/2)':d=54:s=1080x1920:fps=30,format=yuv420p,setsar=1[shot2]`,
+      // Toma 3 (3.6-8.0s, 132f): Plano completo 4:5 centrado sobre fondo ambiental difuminado con micro-zoom
+      `[h3]zoompan=z='1.00+0.07*(on/132)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=132:s=1080x1350:fps=30,setsar=1[hero3]`,
+      `[0:v]trim=duration=4.4,setpts=PTS-STARTPTS[bg3]`,
+      `[bg3][hero3]overlay=x=0:y=215:shortest=1,format=yuv420p,setsar=1[shot3]`,
+      // Concatenar las 3 tomas (8.0s totales)
+      `[shot1][shot2][shot3]concat=n=3:v=1:a=0[vid]`,
+      // Marco superior/inferior persistente
+      `[vid][2:v]overlay=0:0:shortest=1[base]`,
+      // Flash sutil en los 2 cortes (1.76-1.86s y 3.56-3.66s)
+      `color=c=white:s=1080x1920:r=30:d=8.0,format=rgba,colorchannelmixer=aa=0.38[flash]`,
+      `[base][flash]overlay=0:0:enable='between(t,1.76,1.86)+between(t,3.56,3.66)'[fbase]`,
+      // Barra de progreso dorada animada en zona segura superior (y=146)
+      `color=c=0xd4a853:s=1080x7:r=30:d=8.0[pbar]`,
+      `[fbase][pbar]overlay=x='-1080+1080*(t/8.0)':y=146[pbase]`,
+      // Overlays con entrada deslizante suave (slide-up / slide-down)
+      `[3:v]format=rgba,fade=t=in:st=0:d=0.22:alpha=1,fade=t=out:st=1.65:d=0.20:alpha=1[ov1]`,
+      `[4:v]format=rgba,fade=t=in:st=1.82:d=0.22:alpha=1,fade=t=out:st=4.65:d=0.25:alpha=1[ov2]`,
+      `[5:v]format=rgba,fade=t=in:st=4.95:d=0.22:alpha=1[ov3]`,
+      `[6:v]format=rgba,fade=t=in:st=5.00:d=0.20:alpha=1[dm]`,
+      `[pbase][ov1]overlay=x=0:y='if(lt(t,0.28),70-70*(t/0.28),0)':enable='between(t,0,1.90)'[s1]`,
+      `[s1][ov2]overlay=x=0:y='if(lt(t,2.10),80-80*((t-1.82)/0.28),0)':enable='between(t,1.82,4.95)'[s2]`,
+      `[s2][ov3]overlay=x=0:y='if(lt(t,5.25),90-90*((t-4.95)/0.30),0)':enable='between(t,4.95,8.00)'[s3]`,
+      // Notificación de DM bajando desde arriba a los 5.0s
+      `[s3][dm]overlay=x=0:y='if(lt(t,5.38),-230+475*((t-5.00)/0.38),245)':enable='between(t,5.00,8.00)',format=yuv420p[vout]`,
       audioFilter
     ].join(';');
 
     const ffmpegArgs = [
       '-y',
-      '-loop', '1', '-framerate', '30', '-t', '7.5', '-i', bgPath,
+      '-loop', '1', '-framerate', '30', '-t', '8.0', '-i', bgPath,
       '-i', heroPath,
-      '-loop', '1', '-framerate', '30', '-t', '7.5', '-i', framePath,
-      '-loop', '1', '-framerate', '30', '-t', '7.5', '-i', hookPath,
-      '-loop', '1', '-framerate', '30', '-t', '7.5', '-i', pricesPath,
-      '-loop', '1', '-framerate', '30', '-t', '7.5', '-i', ctaPath,
+      '-loop', '1', '-framerate', '30', '-t', '8.0', '-i', framePath,
+      '-loop', '1', '-framerate', '30', '-t', '8.0', '-i', hookPath,
+      '-loop', '1', '-framerate', '30', '-t', '8.0', '-i', piecesPath,
+      '-loop', '1', '-framerate', '30', '-t', '8.0', '-i', ctaPath,
+      '-loop', '1', '-framerate', '30', '-t', '8.0', '-i', dmBannerPath,
       ...audioInputArgs,
       '-filter_complex', filterComplex,
       '-map', '[vout]',
@@ -341,177 +340,258 @@ app.post('/render-reel', async (req, res) => {
       '-ar', '44100',
       '-ac', '2',
       '-movflags', '+faststart',
-      '-t', '7.5',
+      '-t', '8.0',
       outMp4Path
     ];
 
-    await execFileAsync('ffmpeg', ffmpegArgs, { timeout: 120000, maxBuffer: 10 * 1024 * 1024 });
+    await execFileAsync('ffmpeg', ffmpegArgs, { timeout: 150000, maxBuffer: 10 * 1024 * 1024 });
 
-    // 5. Subir MP4 + Cover JPEG a Supabase Storage (o caché local si no está configurado)
     const mp4Buf = fs.readFileSync(outMp4Path);
     const coverBuf = fs.readFileSync(coverPath);
     const useSupabase = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
 
-    let videoUrl = '';
-    let coverUrl = '';
+    const videoUrl = useSupabase
+      ? await uploadToSupabase(`reels/${outfitSlug}/reel-pro.mp4`, mp4Buf, 'video/mp4')
+      : saveLocally(`reels_${outfitSlug}`, 'reel-pro.mp4', mp4Buf, req);
 
-    if (useSupabase) {
-      videoUrl = await uploadToSupabase(`reels/${outfitSlug}/reel.mp4`, mp4Buf, 'video/mp4');
-      coverUrl = await uploadToSupabase(`reels/${outfitSlug}/cover.jpg`, coverBuf, 'image/jpeg');
-    } else {
-      videoUrl = saveLocally(`reels_${outfitSlug}`, 'reel.mp4', mp4Buf, req);
-      coverUrl = saveLocally(`reels_${outfitSlug}`, 'cover.jpg', coverBuf, req);
-    }
+    const coverUrl = useSupabase
+      ? await uploadToSupabase(`reels/${outfitSlug}/cover-pro.jpg`, coverBuf, 'image/jpeg')
+      : saveLocally(`reels_${outfitSlug}`, 'cover-pro.jpg', coverBuf, req);
 
     return res.json({
       ok: true,
+      mode: 'reel_pro',
       id_outfit: outfit.id_outfit,
       storage: useSupabase ? 'supabase' : 'local_railway',
       video_url: videoUrl,
       cover_url: coverUrl,
-      duration_sec: 7.5,
+      duration_sec: 8.0,
       size_bytes: mp4Buf.length,
       audio_track: audioTrackName,
-      total_base_mxn: Math.round(totalBaseMxn),
-      total_completo_mxn: Math.round(totalCompletoMxn),
-      min_precio_mxn: Math.round(minPrecioMxn)
+      visible_items_count: visibleCount
     });
   } catch (err) {
-    console.error('Error render-reel:', err);
-    return res.status(500).json({ ok: false, error: err.stderr ? String(err.stderr).slice(-400) : (err.message || 'Error al renderizar reel') });
+    console.error('Error render-reel-pro:', err);
+    return res.status(500).json({ ok: false, error: err.stderr ? String(err.stderr).slice(-450) : (err.message || 'Error al renderizar reel pro') });
+  } finally {
+    if (context) await context.close().catch(() => {});
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+app.post('/render-reel-pro', handleRenderReelPro);
+app.post('/render-reel', handleRenderReelPro);
+
+/**
+ * ENDPOINT 2: POST /render-reel-top3
+ * Reel recopilatorio "¿Cuál eliges? 1, 2 o 3" (10.5s, 30fps, H.264 + AAC) SIN PRECIOS:
+ *  - Look 1 (0.0 - 2.6s) → Flash → Look 2 (2.6 - 5.2s) → Flash → Look 3 (5.2 - 7.8s) → Flash
+ *  - Cierre Split 3 columnas (7.8 - 10.5s) con notificación animada de DM y votación FACHA01/02/03.
+ */
+app.post('/render-reel-top3', async (req, res) => {
+  if (!verifyToken(req, res)) return;
+  if (!FFMPEG_OK) {
+    return res.status(500).json({ ok: false, error: 'ffmpeg no está instalado en el contenedor' });
+  }
+
+  const outfitsRaw = Array.isArray(req.body?.outfits) ? req.body.outfits.slice(0, 3) : [];
+  const hookTitulo = String(req.body?.hook_titulo || '¿Cuál usarías? 1, 2 o 3').trim();
+
+  if (outfitsRaw.length < 3 || outfitsRaw.some((o) => !o.imagen_url)) {
+    return res.status(400).json({ ok: false, error: 'Se requieren 3 outfits con imagen_url válida' });
+  }
+
+  const slug = outfitsRaw.map((o) => String(o.id_outfit || 'x').toLowerCase().replace(/[^a-z0-9]/g, '')).join('_');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-top3-'));
+  let context = null;
+
+  try {
+    const outfitsWithImg = await Promise.all(
+      outfitsRaw.map(async (o) => ({
+        ...o,
+        _img: await fetchAsDataUri(o.imagen_url)
+      }))
+    );
+
+    const browser = await getBrowser();
+    context = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+
+    const bgPaths = [];
+    const heroPaths = [];
+    const ovPaths = [];
+
+    // Marco superior común
+    const framePath = path.join(tmpDir, 'frame.png');
+    await page.setContent(
+      renderProFrameOverlay({ labelLeft: 'BUENA FACHA', labelRight: 'TOP 3 LOOKS' }),
+      { waitUntil: 'load', timeout: 15000 }
+    );
+    await page.screenshot({ path: framePath, type: 'png', omitBackground: true });
+
+    for (let i = 0; i < 3; i++) {
+      const o = outfitsWithImg[i];
+      const bgP = path.join(tmpDir, `bg_${i}.jpg`);
+      const ovP = path.join(tmpDir, `ov_${i}.png`);
+      await page.setViewportSize({ width: 1080, height: 1920 });
+      await page.setContent(renderAmbientBg({ coverImageSrc: o._img }), { waitUntil: 'load', timeout: 20000 });
+      await page.screenshot({ path: bgP, type: 'jpeg', quality: 90 });
+
+      await page.setContent(
+        renderTop3SlideOverlay({ indexNum: i + 1, outfit: o, hookTop: i === 0 ? hookTitulo : '' }),
+        { waitUntil: 'load', timeout: 15000 }
+      );
+      await page.screenshot({ path: ovP, type: 'png', omitBackground: true });
+
+      const heroP = path.join(tmpDir, `hero_${i}.jpg`);
+      await page.setViewportSize({ width: 1620, height: 2025 });
+      await page.setContent(renderHeroSupersampled({ coverImageSrc: o._img }), { waitUntil: 'load', timeout: 20000 });
+      await page.screenshot({ path: heroP, type: 'jpeg', quality: 94 });
+
+      bgPaths.push(bgP);
+      heroPaths.push(heroP);
+      ovPaths.push(ovP);
+    }
+
+    // Collage final (7.8 - 10.5s) y portada limpia 9:16
+    await page.setViewportSize({ width: 1080, height: 1920 });
+    const finalePath = path.join(tmpDir, 'finale.jpg');
+    await page.setContent(renderTop3Collage({ outfitsWithImg, hookTitulo, isCover: false }), { waitUntil: 'load', timeout: 20000 });
+    await page.screenshot({ path: finalePath, type: 'jpeg', quality: 92 });
+
+    const coverPath = path.join(tmpDir, 'cover.jpg');
+    await page.setContent(renderTop3Collage({ outfitsWithImg, hookTitulo, isCover: true }), { waitUntil: 'load', timeout: 20000 });
+    await page.screenshot({ path: coverPath, type: 'jpeg', quality: 92 });
+
+    // Notificación DM bajando en el cierre
+    await page.setViewportSize({ width: 1080, height: 230 });
+    const dmBannerPath = path.join(tmpDir, 'dm_banner.png');
+    await page.setContent(
+      renderDmNotificationBanner({
+        outfit: outfitsWithImg[0],
+        customText: '¡Listo! Aquí tienes el enlace directo del outfit que elegiste en Mercado Libre 👇'
+      }),
+      { waitUntil: 'load', timeout: 15000 }
+    );
+    await page.screenshot({ path: dmBannerPath, type: 'png', omitBackground: true });
+
+    await context.close();
+    context = null;
+
+    const audioTrackPath = pickAudioTrack();
+    const audioTrackName = audioTrackPath ? path.basename(audioTrackPath) : 'synthetic_ambient';
+    const audioInputArgs = audioTrackPath
+      ? ['-stream_loop', '-1', '-i', audioTrackPath]
+      : ['-f', 'lavfi', '-i', 'sine=frequency=220:duration=10.5'];
+        const audioFilterFixed = audioTrackPath
+      ? `[12:a]atrim=0:10.5,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.25,afade=t=out:st=9.6:d=0.9,volume=0.45[aout]`
+      : `[12:a]atrim=0:10.5,volume=0.02[aout]`;
+
+    // 78f (2.6s) + 78f (2.6s) + 78f (2.6s) + 81f (2.7s) = 315f (10.5s)
+    const filterComplex = [
+      // Dividir marco común para los 3 segmentos
+      `[9:v]split=3[fr0][fr1][fr2]`,
+      // Look 1 (2.6s)
+      `[1:v]zoompan=z='1.00+0.08*(on/78)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=78:s=1080x1350:fps=30,setsar=1[h0]`,
+      `[0:v][h0]overlay=0:215:shortest=1[m0]`,
+      `[m0][fr0]overlay=0:0:shortest=1[mf0]`,
+      `[mf0][2:v]overlay=0:0:shortest=1,format=yuv420p,setsar=1[seg0]`,
+      // Look 2 (2.6s)
+      `[4:v]zoompan=z='1.08-0.07*(on/78)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=78:s=1080x1350:fps=30,setsar=1[h1]`,
+      `[3:v][h1]overlay=0:215:shortest=1[m1]`,
+      `[m1][fr1]overlay=0:0:shortest=1[mf1]`,
+      `[mf1][5:v]overlay=0:0:shortest=1,format=yuv420p,setsar=1[seg1]`,
+      // Look 3 (2.6s)
+      `[7:v]zoompan=z='1.00+0.08*(on/78)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=78:s=1080x1350:fps=30,setsar=1[h2]`,
+      `[6:v][h2]overlay=0:215:shortest=1[m2]`,
+      `[m2][fr2]overlay=0:0:shortest=1[mf2]`,
+      `[mf2][8:v]overlay=0:0:shortest=1,format=yuv420p,setsar=1[seg2]`,
+      // Finale Collage (2.7s)
+      `[10:v]trim=duration=2.7,setpts=PTS-STARTPTS,format=yuv420p,setsar=1[seg3]`,
+      // Concatenar todo (10.5s)
+      `[seg0][seg1][seg2][seg3]concat=n=4:v=1:a=0[vid]`,
+      // Flash sutil en los 3 cortes (2.56-2.65, 5.16-5.25, 7.76-7.85)
+      `color=c=white:s=1080x1920:r=30:d=10.5,format=rgba,colorchannelmixer=aa=0.38[flash]`,
+      `[vid][flash]overlay=0:0:enable='between(t,2.56,2.65)+between(t,5.16,5.25)+between(t,7.76,7.85)'[fvid]`,
+      // Barra de progreso dorada
+      `color=c=0xd4a853:s=1080x7:r=30:d=10.5[pbar]`,
+      `[fvid][pbar]overlay=x='-1080+1080*(t/10.5)':y=146[pvid]`,
+      // Notificación animada de DM bajando a los 8.0s
+      `[11:v]format=rgba,fade=t=in:st=8.00:d=0.20:alpha=1[dm]`,
+      `[pvid][dm]overlay=x=0:y='if(lt(t,8.38),-230+475*((t-8.00)/0.38),245)':enable='between(t,8.00,10.50)',format=yuv420p[vout]`,
+      audioFilterFixed
+    ].join(';');
+
+    const outMp4Path = path.join(tmpDir, 'top3.mp4');
+    const ffmpegArgs = [
+      '-y',
+      '-loop', '1', '-framerate', '30', '-t', '2.6', '-i', bgPaths[0],
+      '-i', heroPaths[0],
+      '-loop', '1', '-framerate', '30', '-t', '2.6', '-i', ovPaths[0],
+      '-loop', '1', '-framerate', '30', '-t', '2.6', '-i', bgPaths[1],
+      '-i', heroPaths[1],
+      '-loop', '1', '-framerate', '30', '-t', '2.6', '-i', ovPaths[1],
+      '-loop', '1', '-framerate', '30', '-t', '2.6', '-i', bgPaths[2],
+      '-i', heroPaths[2],
+      '-loop', '1', '-framerate', '30', '-t', '2.6', '-i', ovPaths[2],
+      '-loop', '1', '-framerate', '30', '-t', '2.6', '-i', framePath,
+      '-loop', '1', '-framerate', '30', '-t', '2.7', '-i', finalePath,
+      '-loop', '1', '-framerate', '30', '-t', '10.5', '-i', dmBannerPath,
+      ...audioInputArgs,
+      '-filter_complex', filterComplex,
+      '-map', '[vout]',
+      '-map', '[aout]',
+      '-c:v', 'libx264',
+      '-preset', 'veryfast',
+      '-crf', '21',
+      '-profile:v', 'high',
+      '-level', '4.0',
+      '-r', '30',
+      '-g', '60',
+      '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac',
+      '-b:a', '128k',
+      '-ar', '44100',
+      '-ac', '2',
+      '-movflags', '+faststart',
+      '-t', '10.5',
+      outMp4Path
+    ];
+
+    await execFileAsync('ffmpeg', ffmpegArgs, { timeout: 180000, maxBuffer: 10 * 1024 * 1024 });
+
+    const mp4Buf = fs.readFileSync(outMp4Path);
+    const coverBuf = fs.readFileSync(coverPath);
+    const useSupabase = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
+
+    const videoUrl = useSupabase
+      ? await uploadToSupabase(`reels/top3_${slug}/reel.mp4`, mp4Buf, 'video/mp4')
+      : saveLocally(`reels_top3_${slug}`, 'reel.mp4', mp4Buf, req);
+
+    const coverUrl = useSupabase
+      ? await uploadToSupabase(`reels/top3_${slug}/cover.jpg`, coverBuf, 'image/jpeg')
+      : saveLocally(`reels_top3_${slug}`, 'cover.jpg', coverBuf, req);
+
+    return res.json({
+      ok: true,
+      mode: 'reel_top3',
+      outfits: outfitsRaw.map((o) => o.id_outfit),
+      storage: useSupabase ? 'supabase' : 'local_railway',
+      video_url: videoUrl,
+      cover_url: coverUrl,
+      duration_sec: 10.5,
+      size_bytes: mp4Buf.length,
+      audio_track: audioTrackName
+    });
+  } catch (err) {
+    console.error('Error render-reel-top3:', err);
+    return res.status(500).json({ ok: false, error: err.stderr ? String(err.stderr).slice(-450) : (err.message || 'Error al renderizar reel top3') });
   } finally {
     if (context) await context.close().catch(() => {});
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
-/**
- * ENDPOINT LEGADO CONSERVADO: POST /render-carousel
- */
-app.post('/render-carousel', async (req, res) => {
-  if (!verifyToken(req, res)) return;
-
-  const outfit = req.body?.outfit || {};
-  const prendasRaw = Array.isArray(req.body?.prendas) ? req.body.prendas : [];
-  const hookTitulo = String(req.body?.hook_portada || outfit.nombre || 'Outfit completo en Mercado Libre').trim();
-
-  if (!outfit.id_outfit || !outfit.imagen_url) {
-    return res.status(400).json({ ok: false, error: 'Falta outfit.id_outfit o outfit.imagen_url' });
-  }
-
-  const outfitSlug = String(outfit.id_outfit).toLowerCase().replace(/[^a-z0-9_-]/g, '');
-  let context = null;
-  try {
-    const coverImageSrc = await fetchAsDataUri(outfit.imagen_url);
-    const prendasWithImg = await Promise.all(
-      prendasRaw.map(async (p) => ({
-        ...p,
-        _imageSrc: await fetchAsDataUri(p.foto_url)
-      }))
-    );
-
-    const { mainItems, accItems } = splitMainAndAccessories(prendasWithImg);
-    const totalBaseMxn = mainItems.reduce((acc, p) => acc + p._precio, 0);
-    const totalCompletoMxn = prendasWithImg.reduce((acc, p) => acc + parsePrice(p.precio), 0);
-    const preciosValidos = prendasWithImg.map((p) => parsePrice(p.precio)).filter((v) => v > 0);
-    const minPrecioMxn = preciosValidos.length > 0 ? Math.min(...preciosValidos) : 0;
-
-    const accChunks = [];
-    for (let i = 0; i < accItems.length; i += 4) accChunks.push(accItems.slice(i, i + 4));
-
-    const totalSlides = Math.min(10, 1 + mainItems.length + accChunks.length + 1);
-    const htmlSpecs = [];
-
-    htmlSpecs.push({
-      tipo: 'portada',
-      html: renderCoverSlide({
-        outfit,
-        hookTitulo,
-        minPrecioMxn,
-        totalPiezas: prendasWithImg.length || mainItems.length,
-        totalSlides,
-        coverImageSrc
-      })
-    });
-
-    for (const item of mainItems) {
-      if (htmlSpecs.length >= totalSlides - 1) break;
-      htmlSpecs.push({
-        tipo: 'prenda_' + (item._tipo || 'item'),
-        html: renderProductSlide({
-          item,
-          slideNum: htmlSpecs.length + 1,
-          totalSlides,
-          outfit,
-          imageSrc: item._imageSrc
-        })
-      });
-    }
-
-    for (const chunk of accChunks) {
-      if (htmlSpecs.length >= totalSlides - 1) break;
-      htmlSpecs.push({
-        tipo: 'accesorios',
-        html: renderAccessoriesGridSlide({
-          items: chunk,
-          slideNum: htmlSpecs.length + 1,
-          totalSlides,
-          outfit
-        })
-      });
-    }
-
-    htmlSpecs.push({
-      tipo: 'cta',
-      html: renderCtaSlide({
-        outfit,
-        totalBaseMxn,
-        totalCompletoMxn,
-        countBase: mainItems.length,
-        totalPiezas: prendasWithImg.length,
-        totalSlides,
-        coverImageSrc
-      })
-    });
-
-    const browser = await getBrowser();
-    context = await browser.newContext({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
-    const page = await context.newPage();
-
-    const slidesOut = [];
-    const useSupabase = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
-
-    for (let i = 0; i < htmlSpecs.length; i++) {
-      const spec = htmlSpecs[i];
-      await page.setContent(spec.html, { waitUntil: 'load', timeout: 20000 });
-      const buffer = await page.screenshot({ type: 'jpeg', quality: 92 });
-
-      const fileName = `slide-${i + 1}.jpg`;
-      const publicUrl = useSupabase
-        ? await uploadToSupabase(`carruseles/${outfitSlug}/${fileName}`, buffer, 'image/jpeg')
-        : saveLocally(outfitSlug, fileName, buffer, req);
-
-      slidesOut.push({ index: i + 1, tipo: spec.tipo, url: publicUrl });
-    }
-
-    return res.json({
-      ok: true,
-      id_outfit: outfit.id_outfit,
-      storage: useSupabase ? 'supabase' : 'local_railway',
-      total_base_mxn: Math.round(totalBaseMxn),
-      total_completo_mxn: Math.round(totalCompletoMxn),
-      min_precio_mxn: Math.round(minPrecioMxn),
-      slides_count: slidesOut.length,
-      slides: slidesOut
-    });
-  } catch (err) {
-    console.error('Error render-carousel:', err);
-    return res.status(500).json({ ok: false, error: err.message || 'Error al renderizar carrusel' });
-  } finally {
-    if (context) await context.close().catch(() => {});
-  }
-});
-
 app.listen(PORT, () => {
-  console.log(`Buena Facha Reel Renderer v2.0 escuchando en puerto ${PORT} (ffmpeg=${FFMPEG_OK}, tracks=${listAudioTracks().length})`);
+  console.log(`Buena Facha Reel Renderer v3.0 escuchando en puerto ${PORT} (ffmpeg=${FFMPEG_OK}, tracks=${listAudioTracks().length})`);
 });

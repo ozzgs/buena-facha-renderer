@@ -9,7 +9,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev
 
-COPY server.js templates.js reelTemplates.js ./
+COPY server.js reelProTemplates.js ./
 COPY audio ./audio
 
 ENV NODE_ENV=production
