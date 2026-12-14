@@ -1,0 +1,13 @@
+{
+  "name": "buena-facha-reel-renderer",
+  "version": "2.0.0",
+  "description": "Microservicio Reels 9:16 (1080x1920 MP4 con zoom + precios + audio) y Carruseles 4:5 para Buena Facha en Railway",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "playwright": "1.49.0"
+  }
+}
