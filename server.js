@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 const {
   renderAmbientBg,
   renderHeroSupersampled,
+  renderHeroProSupersampled,
   renderProFrameOverlay,
   renderProHookOverlay,
   renderProPiecesOverlay,
@@ -171,7 +172,7 @@ app.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'buena-facha-reel-renderer',
-    version: '3.0.0',
+    version: '3.0.1',
     supabase_configured: Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY),
     ffmpeg_available: FFMPEG_OK,
     audio_tracks_count: listAudioTracks().length,
@@ -261,9 +262,9 @@ async function handleRenderReelPro(req, res) {
     await page.setContent(renderDmNotificationBanner({ outfit }), { waitUntil: 'load', timeout: 15000 });
     await page.screenshot({ path: dmBannerPath, type: 'png', omitBackground: true });
 
-    // Hero supersampled 4:5 (1620x2025)
-    await page.setViewportSize({ width: 1620, height: 2025 });
-    await page.setContent(renderHeroSupersampled({ coverImageSrc }), { waitUntil: 'load', timeout: 20000 });
+    // Hero supersampled 3:4 (1620x2160) con object-fit: contain para cero recortes y cero deformación
+    await page.setViewportSize({ width: 1620, height: 2160 });
+    await page.setContent(renderHeroProSupersampled({ coverImageSrc }), { waitUntil: 'load', timeout: 20000 });
     await page.screenshot({ path: heroPath, type: 'jpeg', quality: 94 });
 
     await context.close();
@@ -279,20 +280,19 @@ async function handleRenderReelPro(req, res) {
       ? `[7:a]atrim=0:8.0,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.25,afade=t=out:st=7.2:d=0.8,volume=0.45[aout]`
       : `[7:a]atrim=0:8.0,volume=0.02[aout]`;
 
-    // 3 tomas dinámicas concatenadas (1.8s + 1.8s + 4.4s = 8.0s = 240 frames @30fps)
+    // 3 tomas dinámicas SIN deformación (input 1620x2160 -> salida 1080x1440, relación 3:4 exacta = 0% estiramiento)
+    // Zoom máximo 1.09x para mostrar siempre el outfit y columnas completas (1.8s + 1.8s + 4.4s = 8.0s = 240 frames @30fps)
     const filterComplex = [
-      // Split hero en 3 flujos para 3 encuadres distintos
       `[1:v]split=3[h1][h2][h3]`,
-      // Toma 1 (0.0-1.8s, 54f): Close-up superior (torso/prenda estrella) a pantalla completa 1080x1920
-      `[h1]zoompan=z='1.45+0.12*(on/54)':x='iw/2-(iw/zoom/2)':y='ih*0.24-(ih/zoom/2)':d=54:s=1080x1920:fps=30,format=yuv420p,setsar=1[shot1]`,
-      // Toma 2 (1.8-3.6s, 54f): Close-up inferior (pantalón, calzado y accesorios laterales) a pantalla completa 1080x1920
-      `[h2]zoompan=z='1.42+0.10*(on/54)':x='iw/2-(iw/zoom/2)':y='ih*0.70-(ih/zoom/2)':d=54:s=1080x1920:fps=30,format=yuv420p,setsar=1[shot2]`,
-      // Toma 3 (3.6-8.0s, 132f): Plano completo 4:5 centrado sobre fondo ambiental difuminado con micro-zoom
-      `[h3]zoompan=z='1.00+0.07*(on/132)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=132:s=1080x1350:fps=30,setsar=1[hero3]`,
-      `[0:v]trim=duration=4.4,setpts=PTS-STARTPTS[bg3]`,
-      `[bg3][hero3]overlay=x=0:y=215:shortest=1,format=yuv420p,setsar=1[shot3]`,
-      // Concatenar las 3 tomas (8.0s totales)
-      `[shot1][shot2][shot3]concat=n=3:v=1:a=0[vid]`,
+      // Toma 1 (0.0-1.8s, 54f): Apertura suave (zoom-out 1.09x -> 1.00x) mostrando el look completo
+      `[h1]zoompan=z='max(1.0,1.09-0.09*(on/54))':x='iw/2-(iw/zoom/2)':y='max(0,min(ih-ih/zoom,ih*0.47-(ih/zoom/2)))':d=54:s=1080x1440:fps=30,format=yuv420p,setsar=1[hero1]`,
+      // Toma 2 (1.8-3.6s, 54f): Acercamiento sutil (zoom-in 1.00x -> 1.08x) sin cortar prendas ni accesorios
+      `[h2]zoompan=z='1.00+0.08*(on/54)':x='iw/2-(iw/zoom/2)':y='max(0,min(ih-ih/zoom,ih*0.52-(ih/zoom/2)))':d=54:s=1080x1440:fps=30,format=yuv420p,setsar=1[hero2]`,
+      // Toma 3 (3.6-8.0s, 132f): Plano completo estable con respiración cinematográfica (1.00x -> 1.04x)
+      `[h3]zoompan=z='1.00+0.04*(on/132)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=132:s=1080x1440:fps=30,format=yuv420p,setsar=1[hero3]`,
+      // Concatenar las 3 tomas 3:4 (8.0s totales) y montar sobre fondo ambiental 1080x1920
+      `[hero1][hero2][hero3]concat=n=3:v=1:a=0[hero_all]`,
+      `[0:v][hero_all]overlay=x=0:y=210:shortest=1,format=yuv420p,setsar=1[vid]`,
       // Marco superior/inferior persistente
       `[vid][2:v]overlay=0:0:shortest=1[base]`,
       // Flash sutil en los 2 cortes (1.76-1.86s y 3.56-3.66s)
@@ -593,5 +593,5 @@ app.post('/render-reel-top3', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Buena Facha Reel Renderer v3.0 escuchando en puerto ${PORT} (ffmpeg=${FFMPEG_OK}, tracks=${listAudioTracks().length})`);
+  console.log(`Buena Facha Reel Renderer v3.0.1 escuchando en puerto ${PORT} (ffmpeg=${FFMPEG_OK}, tracks=${listAudioTracks().length})`);
 });

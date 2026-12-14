@@ -99,6 +99,42 @@ function renderHeroSupersampled({ coverImageSrc }) {
 /**
  * Marco persistente minimalista (transparente 1080x1920)
  */
+/**
+ * Hero supersampled 3:4 (1620x2160, 1.5x de 1080x1440) para /render-reel-pro:
+ * usa object-fit: contain sobre fondo ambiental difuminado para no cortar calzado
+ * ni deformar imágenes 3:4 o 4:5.
+ */
+function renderHeroProSupersampled({ coverImageSrc }) {
+  return `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8" /><style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1620px; height: 2160px; overflow: hidden; background: #14171d; position: relative; }
+  .bg-blur {
+    position: absolute;
+    inset: -50px;
+    width: calc(100% + 100px);
+    height: calc(100% + 100px);
+    object-fit: cover;
+    filter: blur(42px) brightness(0.45) saturate(1.1);
+  }
+  .main-img {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center center;
+    display: block;
+  }
+</style></head>
+<body>
+  ${coverImageSrc ? `<img class="bg-blur" src="${coverImageSrc}" />` : ''}
+  ${coverImageSrc ? `<img class="main-img" src="${coverImageSrc}" />` : ''}
+</body>
+</html>`;
+}
+
 function renderProFrameOverlay({ labelLeft = 'BUENA FACHA', labelRight = 'LOOK COMPLETO' }) {
   return `<!DOCTYPE html>
 <html lang="es">
@@ -478,10 +514,10 @@ function renderProCover({ outfit, hookTitulo, visibleCount, coverImageSrc }) {
   }
   .hero {
     position: absolute;
-    top: 215px; left: 0;
-    width: 1080px; height: 1350px;
-    object-fit: cover;
-    object-position: center top;
+    top: 210px; left: 0;
+    width: 1080px; height: 1440px;
+    object-fit: contain;
+    object-position: center center;
   }
   .scrim-top {
     position: absolute;
@@ -791,6 +827,7 @@ function renderTop3Collage({ outfitsWithImg, hookTitulo, isCover = false }) {
 module.exports = {
   renderAmbientBg,
   renderHeroSupersampled,
+  renderHeroProSupersampled,
   renderProFrameOverlay,
   renderProHookOverlay,
   renderProPiecesOverlay,
