@@ -1,7 +1,7 @@
 {
   "name": "buena-facha-reel-renderer",
-  "version": "3.0.0",
-  "description": "Microservicio v3.0 para Buena Facha: Reels Motion Graphics sin precios (/render-reel-pro) y Reels Recopilatorios Top 3 (/render-reel-top3)",
+  "version": "4.0.0",
+  "description": "Motor animado HTML/CSS/JS cuadro por cuadro -> FFmpeg con vista previa interactiva (/preview) para Buena Facha",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

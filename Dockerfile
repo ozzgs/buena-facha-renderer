@@ -9,11 +9,12 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev
 
-COPY server.js reelProTemplates.js ./
+COPY server.js sceneTemplates.js previewUi.js ./
 COPY audio ./audio
 
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV REEL_FPS=24
 
 EXPOSE 3000
 
