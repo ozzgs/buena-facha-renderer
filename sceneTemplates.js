@@ -1,12 +1,15 @@
 /**
  * =============================================================================
- * BUENA FACHA — PLANTILLAS ANIMADAS URBAN LUXURY (v4.2 — Sin precios ni tienda)
+ * BUENA FACHA — PLANTILLAS ANIMADAS URBAN LUXURY (v4.3 — Logo oficial PNG en DM + Sin precios ni tienda)
  * =============================================================================
  * Identidad alineada a BuenaFacha_Logo.jpg:
  *   - Tipografía urbana profesional: Barlow Condensed (titulares) + Montserrat (UI y wordmark)
  *   - Paleta dominante: Negro Obsidiana + Dorado Metálico exacto del logo + Blanco mínimo
  * Para previsualizar en vivo sin renderizar MP4, abre /preview en tu navegador.
  */
+
+const DEFAULT_LOGO_URL = 'https://byieyxrcfqgvxhgqpzic.supabase.co/storage/v1/object/public/buena-facha/assets/BuenaFacha_Logo.jpg';
+
 
 const THEME_CSS = `
   :root {
@@ -149,7 +152,7 @@ function buildAmbientBgHtml({ imageSrc }) {
 /**
  * 2. ESCENA ANIMADA REEL INDIVIDUAL PRO (8.0s, 1080x1920) — Urban Luxury Negro & Dorado
  */
-function buildReelProHtml({ outfit, visibleItems, hookTitulo, imageSrc, bgBlurSrc, previewMode = false }) {
+function buildReelProHtml({ outfit, visibleItems, hookTitulo, imageSrc, bgBlurSrc, logoSrc = DEFAULT_LOGO_URL, previewMode = false }) {
   const idLabel = String(outfit.id_outfit || '').trim().toUpperCase();
   const kw = String(outfit.keyword_dm || 'LINK').trim().toUpperCase();
   const nombre = String(outfit.nombre || 'Estilo Editorial').trim();
@@ -173,6 +176,9 @@ function buildReelProHtml({ outfit, visibleItems, hookTitulo, imageSrc, bgBlurSr
   }).join('');
 
   const dmText = `¡Listo! Aquí tienes los enlaces directos de "${nombre}" 👇`;
+  const dmAvatarHtml = logoSrc
+    ? `<img class="dm-logo-img" src="${logoSrc}" alt="Buena Facha" />`
+    : '<span>BF</span>';
   const bgSrc = bgBlurSrc || imageSrc || '';
   const needsRuntimeBlur = !bgBlurSrc && Boolean(imageSrc);
 
@@ -457,11 +463,13 @@ ${FONTS_LINK}
     box-shadow: 0 28px 64px rgba(0,0,0,0.82);
   }
   .dm-avatar {
-    width: 72px;
-    height: 72px;
+    width: 76px;
+    height: 76px;
     border-radius: 16px;
     background: #030305;
     border: 1.5px solid var(--gold-mid);
+    padding: 7px;
+    overflow: hidden;
     font-family: var(--font-display);
     font-size: 38px;
     font-weight: 800;
@@ -471,6 +479,12 @@ ${FONTS_LINK}
     justify-content: center;
     flex-shrink: 0;
     box-shadow: inset 0 0 16px rgba(208, 157, 76, 0.16);
+  }
+  .dm-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
   }
   .dm-avatar span {
     background: var(--gold-gradient);
@@ -617,7 +631,7 @@ ${FONTS_LINK}
     <!-- TIEMPO 3A: NOTIFICACIÓN DM -->
     <div id="dmWrap" class="dm-wrap">
       <div class="dm-banner">
-        <div class="dm-avatar"><span>BF</span></div>
+        <div class="dm-avatar">${dmAvatarHtml}</div>
         <div class="dm-body">
           <div class="dm-head">
             <div class="dm-sender">Buena Facha · DM</div>
@@ -768,8 +782,11 @@ window.addEventListener('message', (ev) => {
 /**
  * 3. ESCENA ANIMADA REEL TOP 3 VERSUS (10.5s, 1080x1920) — Urban Luxury Negro & Dorado
  */
-function buildReelTop3Html({ outfits, hookTitulo, previewMode = false }) {
+function buildReelTop3Html({ outfits, hookTitulo, logoSrc = DEFAULT_LOGO_URL, previewMode = false }) {
   const list = Array.isArray(outfits) ? outfits.slice(0, 3) : [];
+  const dmAvatarHtml = logoSrc
+    ? `<img class="dm-logo-img" src="${logoSrc}" alt="Buena Facha" />`
+    : '<span>BF</span>';
   const kws = list.map((o, i) => String(o.keyword_dm || ('FACHA0' + (i + 1))).trim().toUpperCase());
 
   const scenesHtml = list.map((o, i) => {
@@ -963,11 +980,14 @@ ${FONTS_LINK}
     box-shadow: 0 28px 64px rgba(0,0,0,0.82);
   }
   .dm-avatar {
-    width: 72px; height: 72px; border-radius: 16px;
+    width: 76px; height: 76px; border-radius: 16px;
     background: #030305; border: 1.5px solid var(--gold-mid);
+    padding: 7px; overflow: hidden;
     font-family: var(--font-display); font-size: 38px; font-weight: 800;
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    box-shadow: inset 0 0 16px rgba(208, 157, 76, 0.16);
   }
+  .dm-logo-img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .dm-avatar span {
     background: var(--gold-gradient);
     -webkit-background-clip: text; background-clip: text;
@@ -1023,7 +1043,7 @@ ${FONTS_LINK}
 
     <div id="dmWrap" class="dm-wrap">
       <div class="dm-banner">
-        <div class="dm-avatar"><span>BF</span></div>
+        <div class="dm-avatar">${dmAvatarHtml}</div>
         <div class="dm-body">
           <div class="dm-head">
             <div class="dm-sender">Buena Facha · DM</div>

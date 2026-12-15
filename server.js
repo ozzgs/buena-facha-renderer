@@ -22,6 +22,7 @@ const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const SUPABASE_BUCKET = process.env.SUPABASE_BUCKET || 'buena-facha';
 const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
 const REEL_FPS = Math.min(30, Math.max(24, parseInt(process.env.REEL_FPS || '24', 10) || 24));
+const LOGO_WATERMARK_URL = (process.env.LOGO_WATERMARK_URL || 'https://byieyxrcfqgvxhgqpzic.supabase.co/storage/v1/object/public/buena-facha/assets/BuenaFacha_Logo.jpg').trim();
 
 const CACHE_DIR = path.join(__dirname, 'public_cache');
 if (!fs.existsSync(CACHE_DIR)) fs.mkdirSync(CACHE_DIR, { recursive: true });
@@ -109,6 +110,20 @@ async function fetchAsDataUri(url) {
     console.warn('No se pudo pre-descargar imagen:', url, e.message);
     return url;
   }
+}
+
+let cachedLogoDataUri = '';
+let cachedLogoAt = 0;
+async function getLogoDataUri() {
+  if (!LOGO_WATERMARK_URL || !/^https?:\/\//i.test(LOGO_WATERMARK_URL)) return '';
+  if (cachedLogoDataUri && Date.now() - cachedLogoAt < 3600000) return cachedLogoDataUri;
+  const uri = await fetchAsDataUri(LOGO_WATERMARK_URL);
+  if (uri && uri.startsWith('data:')) {
+    cachedLogoDataUri = uri;
+    cachedLogoAt = Date.now();
+    return uri;
+  }
+  return LOGO_WATERMARK_URL;
 }
 
 async function uploadToSupabase(storagePath, buffer, contentType = 'image/jpeg') {
@@ -273,7 +288,8 @@ app.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'buena-facha-reel-renderer',
-    version: '4.0.0',
+    version: '4.3.0',
+    logo_configured: Boolean(LOGO_WATERMARK_URL),
     engine: 'html-animated-frame-pipe',
     fps: REEL_FPS,
     supabase_configured: Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY),
@@ -301,6 +317,7 @@ app.post('/preview/scene', (req, res) => {
     return res.send(buildReelTop3Html({
       outfits,
       hookTitulo: String(req.body?.hook_titulo || '¿Cuál usarías? 1, 2 o 3'),
+      logoSrc: LOGO_WATERMARK_URL,
       previewMode: true
     }));
   }
@@ -312,6 +329,7 @@ app.post('/preview/scene', (req, res) => {
     hookTitulo: String(req.body?.hook_portada || outfit.nombre || 'Cómo elevar tu estilo hoy'),
     imageSrc: outfit.imagen_url || '',
     bgBlurSrc: '',
+    logoSrc: LOGO_WATERMARK_URL,
     previewMode: true
   }));
 });
@@ -342,7 +360,7 @@ async function handleRenderReelPro(req, res) {
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-v4-pro-'));
       let context = null;
       try {
-        const imageSrc = await fetchAsDataUri(outfit.imagen_url);
+        const [imageSrc, logoSrc] = await Promise.all([fetchAsDataUri(outfit.imagen_url), getLogoDataUri()]);
         const visibleItems = filterVisibleItems(prendasRaw);
         const visibleCount = visibleItems.length || 6;
 
@@ -372,6 +390,7 @@ async function handleRenderReelPro(req, res) {
           hookTitulo,
           imageSrc,
           bgBlurSrc,
+          logoSrc,
           previewMode: false
         });
 
@@ -469,9 +488,11 @@ app.post('/render-reel-top3', async (req, res) => {
           outfitsData[i]._bgBlur = await bakeBlurredBg(page, outfitsData[i]._img);
         }
 
+        const logoSrc = await getLogoDataUri();
         const sceneHtml = buildReelTop3Html({
           outfits: outfitsData,
           hookTitulo,
+          logoSrc,
           previewMode: false
         });
 
@@ -533,5 +554,5 @@ app.post('/render-reel-top3', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Buena Facha Reel Renderer v4.0 escuchando en puerto ${PORT} (fps=${REEL_FPS}, ffmpeg=${FFMPEG_OK}, tracks=${listAudioTracks().length})`);
+  console.log(`Buena Facha Reel Renderer v4.3.0 escuchando en puerto ${PORT} (fps=${REEL_FPS}, ffmpeg=${FFMPEG_OK}, tracks=${listAudioTracks().length})`);
 });
