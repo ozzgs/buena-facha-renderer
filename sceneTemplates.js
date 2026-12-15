@@ -1,30 +1,37 @@
 /**
  * =============================================================================
- * BUENA FACHA — PLANTILLAS ANIMADAS EDITORIALES (v4.0)
+ * BUENA FACHA — PLANTILLAS ANIMADAS URBAN LUXURY (v4.2 — Sin precios ni tienda)
  * =============================================================================
- * Edita los colores, tipografías y estilos en THEME_CSS justo abajo.
- * Para previsualizar tus cambios en vivo sin renderizar MP4, abre /preview en Edge.
+ * Identidad alineada a BuenaFacha_Logo.jpg:
+ *   - Tipografía urbana profesional: Barlow Condensed (titulares) + Montserrat (UI y wordmark)
+ *   - Paleta dominante: Negro Obsidiana + Dorado Metálico exacto del logo + Blanco mínimo
+ * Para previsualizar en vivo sin renderizar MP4, abre /preview en tu navegador.
  */
 
 const THEME_CSS = `
   :root {
-    --bg-dark: #0a0c10;
-    --accent: #d8b268;
-    --accent-bright: #f2d593;
-    --accent-soft: rgba(216, 178, 104, 0.20);
-    --text-main: #ffffff;
-    --text-muted: rgba(241, 245, 249, 0.82);
-    --glass-bg: rgba(12, 15, 22, 0.66);
-    --glass-strong: rgba(14, 17, 25, 0.86);
-    --glass-border: rgba(255, 255, 255, 0.16);
-    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --bg-black: #050507;
+    --surface-black: rgba(7, 7, 10, 0.88);
+    --surface-black-strong: rgba(5, 5, 8, 0.94);
+    --gold-shadow: #92652C;
+    --gold-mid: #D09D4C;
+    --gold-bright: #F9D581;
+    --gold-highlight: #FFEEB1;
+    --gold-gradient: linear-gradient(135deg, #92652C 0%, #D09D4C 32%, #F9D581 68%, #FFEEB1 100%);
+    --gold-gradient-h: linear-gradient(90deg, #92652C 0%, #D09D4C 35%, #F9D581 75%, #FFEEB1 100%);
+    --gold-border: rgba(208, 157, 76, 0.45);
+    --gold-border-strong: rgba(249, 213, 129, 0.68);
+    --text-white-min: #ECE7DC;
+    --text-champagne: #DFC798;
+    --text-muted-gold: #A99268;
+    --font-display: 'Barlow Condensed', 'Oswald', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 `;
 
 const FONTS_LINK = `<link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />`;
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />`;
 
 const escapeHtml = (str) =>
   String(str == null ? '' : str)
@@ -70,7 +77,7 @@ const formatTipoClean = (tipo) => {
 };
 
 /**
- * Curvas de animación compartidas dentro del navegador (reemplazan el movimiento lineal rígido)
+ * Curvas de animación compartidas dentro del navegador (movimiento orgánico tipo motion graphics)
  */
 const EASING_RUNTIME_JS = `
   const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
@@ -87,7 +94,6 @@ const EASING_RUNTIME_JS = `
     return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
   };
 
-  // Genera un mosaico ligero de grano de película 35mm (costo casi 0ms por cuadro)
   function initFilmGrain(el) {
     if (!el) return;
     const c = document.createElement('canvas');
@@ -102,7 +108,7 @@ const EASING_RUNTIME_JS = `
       img.data[i] = v;
       img.data[i + 1] = v;
       img.data[i + 2] = v;
-      img.data[i + 3] = 28;
+      img.data[i + 3] = 24;
     }
     ctx.putImageData(img, 0, 0);
     el.style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')';
@@ -110,27 +116,27 @@ const EASING_RUNTIME_JS = `
 `;
 
 /**
- * 1. Pre-hornea el fondo ambiental difuminado 9:16 (1 sola captura antes del bucle de cuadros)
+ * 1. Fondo ambiental negro profundo con sutil reflejo del look difuminado (1 sola captura)
  */
 function buildAmbientBgHtml({ imageSrc }) {
   return `<!DOCTYPE html>
 <html lang="es">
 <head><meta charset="UTF-8" /><style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0c10; position: relative; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050507; position: relative; }
   .blur-bg {
     position: absolute;
     inset: -80px;
     width: calc(100% + 160px);
     height: calc(100% + 160px);
     object-fit: cover;
-    filter: blur(54px) brightness(0.36) saturate(1.12);
+    filter: blur(56px) brightness(0.26) contrast(1.08) saturate(0.85);
   }
   .tint {
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 50% 44%, rgba(10,12,16,0.12) 0%, rgba(10,12,16,0.72) 100%),
-                linear-gradient(180deg, rgba(10,12,16,0.82) 0%, rgba(10,12,16,0.18) 26%, rgba(10,12,16,0.22) 72%, rgba(10,12,16,0.92) 100%);
+    background: radial-gradient(circle at 50% 44%, rgba(5,5,7,0.16) 0%, rgba(5,5,7,0.82) 100%),
+                linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(5,5,7,0.22) 25%, rgba(5,5,7,0.26) 72%, rgba(0,0,0,0.97) 100%);
   }
 </style></head>
 <body>
@@ -141,11 +147,7 @@ function buildAmbientBgHtml({ imageSrc }) {
 }
 
 /**
- * 2. ESCENA ANIMADA REEL INDIVIDUAL PRO (8.0s, 1080x1920)
- *    - 0% deformación (object-fit: contain en lienzo 3:4 centrado)
- *    - Curvas ease-out y rebote spring reales
- *    - Tipografía editorial palabra por palabra + chips escalonados + notificación DM + pulso CTA
- *    - CERO precios, CERO calcetines, CERO etiquetas internas
+ * 2. ESCENA ANIMADA REEL INDIVIDUAL PRO (8.0s, 1080x1920) — Urban Luxury Negro & Dorado
  */
 function buildReelProHtml({ outfit, visibleItems, hookTitulo, imageSrc, bgBlurSrc, previewMode = false }) {
   const idLabel = String(outfit.id_outfit || '').trim().toUpperCase();
@@ -156,11 +158,11 @@ function buildReelProHtml({ outfit, visibleItems, hookTitulo, imageSrc, bgBlurSr
   const items = Array.isArray(visibleItems) ? visibleItems.slice(0, 6) : [];
   const visibleCount = items.length || 6;
 
-  // Dividir titular en palabras individuales para tipografía cinética
+  // Dividir titular en palabras individuales: palabras clave en dorado metálico, resto en blanco suave mínimo
   const words = String(hookTitulo || nombre).trim().split(/\s+/).filter(Boolean);
   const wordsHtml = words.map((w, idx) => {
-    const isItalicAccent = words.length >= 4 && (idx === words.length - 1 || idx === words.length - 2);
-    return `<span class="word${isItalicAccent ? ' accent-word' : ''}" data-w="${idx}">${escapeHtml(w)}</span>`;
+    const isGoldAccent = words.length >= 4 && (idx === words.length - 1 || idx === words.length - 2);
+    return `<span class="word${isGoldAccent ? ' gold-word' : ''}" data-w="${idx}">${escapeHtml(w)}</span>`;
   }).join(' ');
 
   const chipsHtml = items.map((item, idx) => {
@@ -170,7 +172,7 @@ function buildReelProHtml({ outfit, visibleItems, hookTitulo, imageSrc, bgBlurSr
     return `<div class="piece-chip" data-c="${idx}"><span class="chip-dot"></span><strong>${escapeHtml(label)}</strong><span>${escapeHtml(colorTxt)}</span></div>`;
   }).join('');
 
-  const dmText = `¡Listo! Aquí tienes el enlace directo de "${nombre}" en Mercado Libre 👇`;
+  const dmText = `¡Listo! Aquí tienes los enlaces directos de "${nombre}" 👇`;
   const bgSrc = bgBlurSrc || imageSrc || '';
   const needsRuntimeBlur = !bgBlurSrc && Boolean(imageSrc);
 
@@ -186,8 +188,8 @@ ${FONTS_LINK}
     width: 1080px;
     height: 1920px;
     overflow: hidden;
-    background: var(--bg-dark);
-    color: var(--text-main);
+    background: var(--bg-black);
+    color: var(--text-white-min);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
@@ -196,7 +198,7 @@ ${FONTS_LINK}
     width: 1080px;
     height: 1920px;
     overflow: hidden;
-    background: var(--bg-dark);
+    background: var(--bg-black);
   }
   .ambient-bg {
     position: absolute;
@@ -204,9 +206,9 @@ ${FONTS_LINK}
     width: 100%;
     height: 100%;
     object-fit: cover;
-    ${needsRuntimeBlur ? 'filter: blur(46px) brightness(0.36) saturate(1.12); transform: scale(1.12);' : ''}
+    ${needsRuntimeBlur ? 'filter: blur(48px) brightness(0.26) saturate(0.85); transform: scale(1.12);' : ''}
   }
-  /* Lienzo 3:4 exacto (1080x1440) -> 0% deformación con imágenes 3:4 o 4:5 */
+  /* Lienzo 3:4 exacto (1080x1440) -> 0% deformación */
   .hero-viewport {
     position: absolute;
     top: 200px;
@@ -229,48 +231,48 @@ ${FONTS_LINK}
   .scrim-top {
     position: absolute;
     top: 0; left: 0; right: 0; height: 340px;
-    background: linear-gradient(180deg, rgba(8,10,14,0.84) 0%, rgba(8,10,14,0.40) 56%, rgba(8,10,14,0) 100%);
+    background: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(5,5,7,0.50) 56%, rgba(5,5,7,0) 100%);
     pointer-events: none;
   }
   .scrim-bottom {
     position: absolute;
-    bottom: 0; left: 0; right: 0; height: 820px;
-    background: linear-gradient(0deg, rgba(8,10,14,0.96) 0%, rgba(8,10,14,0.80) 42%, rgba(8,10,14,0.26) 76%, rgba(8,10,14,0) 100%);
+    bottom: 0; left: 0; right: 0; height: 840px;
+    background: linear-gradient(0deg, rgba(0,0,0,0.98) 0%, rgba(5,5,7,0.86) 44%, rgba(5,5,7,0.30) 76%, rgba(5,5,7,0) 100%);
     pointer-events: none;
   }
   .grain {
     position: absolute;
     inset: 0;
-    opacity: 0.48;
+    opacity: 0.42;
     mix-blend-mode: overlay;
     pointer-events: none;
   }
   .light-sweep {
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 50% 42%, rgba(242,213,147,0.26) 0%, rgba(255,255,255,0.06) 46%, rgba(255,255,255,0) 78%);
+    background: radial-gradient(circle at 50% 44%, rgba(249,213,129,0.22) 0%, rgba(208,157,76,0.06) 46%, rgba(0,0,0,0) 78%);
     opacity: 0;
     pointer-events: none;
   }
 
-  /* Barra de progreso editorial en zona segura superior */
+  /* Barra de progreso dorada metálica */
   .progress-track {
     position: absolute;
     top: 144px; left: 48px; right: 48px;
-    height: 4px;
-    background: rgba(255,255,255,0.16);
+    height: 3px;
+    background: rgba(208, 157, 76, 0.22);
     border-radius: 999px;
     overflow: hidden;
   }
   .progress-fill {
     width: 100%;
     height: 100%;
-    background: linear-gradient(90deg, var(--accent) 0%, var(--accent-bright) 100%);
+    background: var(--gold-gradient-h);
     transform-origin: left center;
     transform: scaleX(0);
   }
 
-  /* Cabecera minimalista */
+  /* Cabecera fiel al wordmark del logo (BUENA FACHA en dorado con tracking abierto) */
   .top-bar {
     position: absolute;
     top: 168px; left: 48px; right: 48px;
@@ -282,86 +284,94 @@ ${FONTS_LINK}
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: 4.5px;
-    color: #ffffff;
-    text-shadow: 0 2px 14px rgba(0,0,0,0.65);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 6px;
+    color: var(--gold-bright);
+    text-shadow: 0 2px 14px rgba(0,0,0,0.85);
   }
-  .brand-line {
+  .brand-bar {
     width: 24px;
     height: 2px;
-    background: var(--accent);
+    background: var(--gold-gradient-h);
     display: inline-block;
   }
   .look-tag {
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 700;
-    letter-spacing: 2.5px;
-    color: var(--accent-bright);
-    background: rgba(10,12,16,0.52);
-    border: 1px solid rgba(216,178,104,0.42);
+    letter-spacing: 3px;
+    color: var(--gold-bright);
+    background: rgba(5, 5, 7, 0.80);
+    border: 1px solid var(--gold-border);
     padding: 8px 18px;
-    border-radius: 999px;
+    border-radius: 6px;
   }
 
-  /* TIEMPO 1: Hook editorial sin cajas pesadas */
+  /* TIEMPO 1: Hook urbano editorial (Barlow Condensed Uppercase + Dorado Metálico) */
   .hook-layer {
     position: absolute;
-    left: 52px;
+    left: 50px;
     right: 165px;
-    bottom: 375px;
+    bottom: 372px;
   }
   .hook-eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    font-size: 19px;
-    font-weight: 800;
-    letter-spacing: 3px;
-    color: var(--accent-bright);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 3.5px;
+    color: var(--gold-bright);
     text-transform: uppercase;
-    margin-bottom: 18px;
-    text-shadow: 0 4px 16px rgba(0,0,0,0.75);
+    margin-bottom: 16px;
+    text-shadow: 0 4px 16px rgba(0,0,0,0.85);
   }
   .hook-eyebrow::before {
     content: '';
-    width: 34px;
+    width: 30px;
     height: 2px;
-    background: var(--accent);
+    background: var(--gold-gradient-h);
     display: inline-block;
   }
   .hook-headline {
     font-family: var(--font-display);
-    font-size: 70px;
-    line-height: 1.04;
-    font-weight: 700;
-    letter-spacing: -0.6px;
-    color: #ffffff;
-    text-shadow: 0 10px 34px rgba(0,0,0,0.75);
-    margin-bottom: 20px;
+    font-size: 86px;
+    line-height: 0.96;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-white-min);
+    text-shadow: 0 10px 32px rgba(0,0,0,0.88);
+    margin-bottom: 18px;
   }
   .word {
     display: inline-block;
-    margin-right: 12px;
+    margin-right: 14px;
     opacity: 0;
     will-change: transform, opacity;
   }
-  .accent-word {
-    font-style: italic;
-    color: var(--accent-bright);
+  .gold-word {
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 8px 22px rgba(0,0,0,0.85));
   }
   .hook-sub {
-    font-size: 24px;
-    font-weight: 600;
-    color: var(--text-muted);
-    letter-spacing: 0.3px;
-    text-shadow: 0 4px 18px rgba(0,0,0,0.8);
+    font-size: 21px;
+    font-weight: 500;
+    color: var(--text-champagne);
+    letter-spacing: 1px;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.9);
     opacity: 0;
   }
-  .hook-sub span { color: #ffffff; font-weight: 800; }
+  .hook-sub span {
+    color: var(--gold-bright);
+    font-weight: 700;
+  }
 
-  /* TIEMPO 2: Desglose de prendas con vidrio sutil + chips escalonados */
+  /* TIEMPO 2: Tarjeta negro obsidiana + acentos dorados + chips escalonados */
   .pieces-layer {
     position: absolute;
     left: 48px;
@@ -370,29 +380,31 @@ ${FONTS_LINK}
     opacity: 0;
   }
   .pieces-card {
-    background: var(--glass-bg);
+    background: var(--surface-black);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid var(--glass-border);
-    border-top: 1px solid rgba(255,255,255,0.28);
-    border-radius: 26px;
+    border: 1px solid var(--gold-border);
+    border-top: 2px solid var(--gold-mid);
+    border-radius: 18px;
     padding: 26px 28px;
-    box-shadow: 0 24px 60px rgba(0,0,0,0.52);
+    box-shadow: 0 26px 64px rgba(0,0,0,0.78);
   }
   .pieces-eyebrow {
-    font-size: 17px;
-    font-weight: 800;
-    letter-spacing: 3px;
-    color: var(--accent-bright);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 3.5px;
+    color: var(--gold-bright);
     text-transform: uppercase;
     margin-bottom: 8px;
   }
   .pieces-title {
     font-family: var(--font-display);
-    font-size: 38px;
+    font-size: 50px;
     font-weight: 700;
-    line-height: 1.12;
-    color: #ffffff;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    line-height: 1.02;
+    color: var(--text-champagne);
     margin-bottom: 18px;
   }
   .pieces-grid {
@@ -401,28 +413,29 @@ ${FONTS_LINK}
     gap: 10px;
   }
   .piece-chip {
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 999px;
-    padding: 10px 18px;
-    font-size: 20px;
-    color: rgba(241,245,249,0.86);
+    background: rgba(208, 157, 76, 0.08);
+    border: 1px solid rgba(208, 157, 76, 0.34);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 19px;
+    color: var(--text-champagne);
     display: inline-flex;
     align-items: center;
     gap: 9px;
     opacity: 0;
     will-change: transform, opacity;
   }
-  .piece-chip strong { color: #ffffff; font-weight: 700; }
+  .piece-chip strong { color: var(--gold-bright); font-weight: 700; }
   .chip-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    transform: rotate(45deg);
+    background: var(--gold-bright);
     display: inline-block;
   }
 
-  /* TIEMPO 3A: Notificación animada de DM con rebote spring */
+  /* TIEMPO 3A: Notificación DM negro obsidiana con emblema BF dorado */
   .dm-wrap {
     position: absolute;
     top: 238px;
@@ -432,30 +445,39 @@ ${FONTS_LINK}
     will-change: transform, opacity;
   }
   .dm-banner {
-    background: rgba(18, 21, 29, 0.90);
+    background: var(--surface-black-strong);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(255,255,255,0.20);
-    border-radius: 28px;
+    border: 1px solid var(--gold-border-strong);
+    border-radius: 20px;
     padding: 20px 24px;
     display: flex;
     align-items: center;
     gap: 20px;
-    box-shadow: 0 26px 58px rgba(0,0,0,0.62);
+    box-shadow: 0 28px 64px rgba(0,0,0,0.82);
   }
   .dm-avatar {
     width: 72px;
     height: 72px;
-    border-radius: 20px;
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-bright) 100%);
-    color: #0d1016;
+    border-radius: 16px;
+    background: #030305;
+    border: 1.5px solid var(--gold-mid);
     font-family: var(--font-display);
-    font-size: 32px;
+    font-size: 38px;
     font-weight: 800;
+    letter-spacing: 1px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    box-shadow: inset 0 0 16px rgba(208, 157, 76, 0.16);
+  }
+  .dm-avatar span {
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
   }
   .dm-body { flex: 1; min-width: 0; }
   .dm-head {
@@ -464,11 +486,11 @@ ${FONTS_LINK}
     align-items: center;
     margin-bottom: 5px;
   }
-  .dm-sender { font-size: 22px; font-weight: 800; color: #ffffff; }
-  .dm-time { font-size: 18px; font-weight: 600; color: rgba(203,213,225,0.75); }
-  .dm-msg { font-size: 22px; line-height: 1.24; font-weight: 500; color: #e2e8f0; }
+  .dm-sender { font-size: 19px; font-weight: 700; letter-spacing: 1.5px; color: var(--gold-bright); text-transform: uppercase; }
+  .dm-time { font-size: 16px; font-weight: 600; color: var(--text-muted-gold); }
+  .dm-msg { font-size: 20px; line-height: 1.28; font-weight: 500; color: var(--text-white-min); }
 
-  /* TIEMPO 3B: Tarjeta CTA Editorial elegante (cristal oscuro + acento dorado) */
+  /* TIEMPO 3B: Tarjeta CTA Negro + Dorado Metálico (sin blanco excesivo) */
   .cta-layer {
     position: absolute;
     left: 48px;
@@ -478,28 +500,30 @@ ${FONTS_LINK}
     will-change: transform, opacity;
   }
   .cta-card {
-    background: var(--glass-strong);
+    background: var(--surface-black-strong);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(216,178,104,0.45);
-    border-radius: 28px;
+    border: 1.5px solid var(--gold-border-strong);
+    border-radius: 20px;
     padding: 28px 30px;
     text-align: center;
-    box-shadow: 0 26px 64px rgba(0,0,0,0.65);
+    box-shadow: 0 28px 70px rgba(0,0,0,0.85);
   }
   .cta-eyebrow {
-    font-size: 17px;
-    font-weight: 800;
-    letter-spacing: 2.8px;
-    color: var(--accent-bright);
-    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 3.5px;
+    color: var(--gold-bright);
+    margin-bottom: 8px;
   }
   .cta-title {
     font-family: var(--font-display);
-    font-size: 40px;
-    font-weight: 700;
-    line-height: 1.1;
-    color: #ffffff;
+    font-size: 54px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    line-height: 1.02;
+    color: var(--text-white-min);
     margin-bottom: 20px;
   }
   .cta-pills {
@@ -510,16 +534,17 @@ ${FONTS_LINK}
     margin-bottom: 16px;
   }
   .cta-pill-primary {
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-bright) 100%);
-    color: #0b0d11;
-    font-size: 34px;
+    background: var(--gold-gradient);
+    color: #050507;
+    font-family: var(--font-display);
+    font-size: 46px;
     font-weight: 800;
-    letter-spacing: 2.5px;
-    padding: 13px 34px;
-    border-radius: 14px;
+    letter-spacing: 3px;
+    padding: 10px 38px;
+    border-radius: 10px;
     position: relative;
     overflow: hidden;
-    box-shadow: 0 10px 28px rgba(216,178,104,0.32);
+    box-shadow: 0 12px 30px rgba(208, 157, 76, 0.34);
     will-change: transform;
   }
   .cta-sheen {
@@ -528,28 +553,31 @@ ${FONTS_LINK}
     left: -60%;
     width: 45%;
     height: 140%;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.72), transparent);
     transform: skewX(-22deg);
   }
   .cta-or {
-    font-size: 22px;
-    font-weight: 600;
-    color: rgba(226,232,240,0.75);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text-muted-gold);
+    text-transform: uppercase;
   }
   .cta-pill-sec {
-    background: rgba(255,255,255,0.10);
-    border: 1.5px solid rgba(255,255,255,0.28);
-    color: #ffffff;
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: 2px;
-    padding: 12px 28px;
-    border-radius: 14px;
+    background: #07070A;
+    border: 1.5px solid var(--gold-mid);
+    color: var(--gold-bright);
+    font-family: var(--font-display);
+    font-size: 44px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    padding: 9px 28px;
+    border-radius: 10px;
   }
   .cta-sub {
-    font-size: 21px;
-    font-weight: 600;
-    color: var(--text-muted);
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--text-champagne);
   }
 </style>
 </head>
@@ -566,7 +594,7 @@ ${FONTS_LINK}
 
     <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
     <div class="top-bar">
-      <div class="brand-mark"><span class="brand-line"></span>BUENA FACHA${idLabel ? ' · ' + escapeHtml(idLabel) : ''}</div>
+      <div class="brand-mark"><span class="brand-bar"></span>BUENA FACHA${idLabel ? ' · ' + escapeHtml(idLabel) : ''}</div>
       <div class="look-tag">LOOKBOOK MX</div>
     </div>
 
@@ -574,7 +602,7 @@ ${FONTS_LINK}
     <div id="hookLayer" class="hook-layer">
       <div id="hookEyebrow" class="hook-eyebrow">${escapeHtml(ocasionUpper)} · ${visibleCount} PIEZAS</div>
       <div class="hook-headline">${wordsHtml}</div>
-      <div id="hookSub" class="hook-sub">Todo disponible en <span>Mercado Libre MX</span></div>
+      <div id="hookSub" class="hook-sub">Curaduría editorial · <span>Enlace directo por DM</span></div>
     </div>
 
     <!-- TIEMPO 2: PIEZAS VISIBLES -->
@@ -589,7 +617,7 @@ ${FONTS_LINK}
     <!-- TIEMPO 3A: NOTIFICACIÓN DM -->
     <div id="dmWrap" class="dm-wrap">
       <div class="dm-banner">
-        <div class="dm-avatar">BF</div>
+        <div class="dm-avatar"><span>BF</span></div>
         <div class="dm-body">
           <div class="dm-head">
             <div class="dm-sender">Buena Facha · DM</div>
@@ -610,7 +638,7 @@ ${FONTS_LINK}
           <div class="cta-or">o</div>
           <div class="cta-pill-sec">${escapeHtml(kw)}</div>
         </div>
-        <div class="cta-sub">Te mando el enlace directo por mensaje privado 📩</div>
+        <div class="cta-sub">Te mando el enlace directo por mensaje privado</div>
       </div>
     </div>
   </div>
@@ -639,14 +667,12 @@ window.__duration = DURATION;
 window.__seek = function(tRaw) {
   const t = clamp(Number(tRaw) || 0, 0, DURATION);
 
-  // 1. Barra de progreso
   progressFill.style.transform = 'scaleX(' + (t / DURATION).toFixed(4) + ')';
 
-  // 2. Grano orgánico animado (cambia de posición en cada frame)
   const f = Math.floor(t * 24);
   grainEl.style.backgroundPosition = ((f * 37) % 160) + 'px ' + ((f * 61) % 160) + 'px';
 
-  // 3. Movimiento cinematográfico del outfit (0% deformación, zoom suave <= 1.085x)
+  // Movimiento fluido del outfit (0% deformación, zoom <= 1.085x)
   if (heroImg) {
     let sc = 1.0;
     let ty = 0;
@@ -666,15 +692,14 @@ window.__seek = function(tRaw) {
     heroImg.style.transform = 'translate3d(0,' + ty.toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ')';
   }
 
-  // 4. Destello cálido muy suave en los cambios de ritmo (2.28s y 5.02s)
+  // Destello dorado muy suave en los cambios de ritmo
   const sw1 = Math.sin(normT(t, 2.18, 2.48) * Math.PI);
   const sw2 = Math.sin(normT(t, 4.92, 5.22) * Math.PI);
   lightSweep.style.opacity = Math.max(sw1, sw2).toFixed(3);
 
-  // 5. TIEMPO 1 — Hook cinético palabra por palabra (0.0s - 2.38s)
+  // TIEMPO 1 — Hook palabra por palabra (0.0s - 2.38s)
   const hOut = easeInCubic(normT(t, 2.02, 2.38));
-  const hVis = 1 - hOut;
-  hookLayer.style.opacity = hVis.toFixed(3);
+  hookLayer.style.opacity = (1 - hOut).toFixed(3);
   hookLayer.style.transform = 'translate3d(0,' + (-26 * hOut).toFixed(2) + 'px,0)';
 
   const eyP = easeOutExpo(normT(t, 0.0, 0.42));
@@ -685,18 +710,17 @@ window.__seek = function(tRaw) {
     const start = 0.08 + i * 0.075;
     const wp = easeOutExpo(normT(t, start, start + 0.44));
     wordEls[i].style.opacity = wp.toFixed(3);
-    wordEls[i].style.transform = 'translate3d(0,' + lerp(42, 0, wp).toFixed(2) + 'px,0)';
+    wordEls[i].style.transform = 'translate3d(0,' + lerp(44, 0, wp).toFixed(2) + 'px,0)';
   }
 
   const subP = easeOutCubic(normT(t, 0.48, 0.95));
   hookSub.style.opacity = subP.toFixed(3);
   hookSub.style.transform = 'translate3d(0,' + lerp(18, 0, subP).toFixed(2) + 'px,0)';
 
-  // 6. TIEMPO 2 — Tarjeta de prendas con chips escalonados (2.28s - 5.12s)
+  // TIEMPO 2 — Tarjeta de prendas con chips escalonados (2.28s - 5.12s)
   const pIn = easeOutExpo(normT(t, 2.28, 2.75));
   const pOut = easeInCubic(normT(t, 4.78, 5.12));
-  const pOp = pIn * (1 - pOut);
-  piecesLayer.style.opacity = pOp.toFixed(3);
+  piecesLayer.style.opacity = (pIn * (1 - pOut)).toFixed(3);
   piecesLayer.style.transform = 'translate3d(0,' + (lerp(48, 0, pIn) - 24 * pOut).toFixed(2) + 'px,0)';
 
   for (let i = 0; i < chipEls.length; i++) {
@@ -707,13 +731,13 @@ window.__seek = function(tRaw) {
     chipEls[i].style.transform = 'translate3d(0,' + lerp(22, 0, cp).toFixed(2) + 'px,0) scale(' + lerp(0.90, 1.0, cp).toFixed(3) + ')';
   }
 
-  // 7. TIEMPO 3A — Notificación DM con rebote spring real (5.05s - 8.0s)
+  // TIEMPO 3A — Notificación DM con rebote spring (5.05s - 8.0s)
   const dmP = easeOutBack(normT(t, 5.05, 5.65));
   const dmOp = easeOutCubic(normT(t, 5.05, 5.32));
   dmWrap.style.opacity = dmOp.toFixed(3);
   dmWrap.style.transform = 'translate3d(0,' + lerp(-180, 0, dmP).toFixed(2) + 'px,0) scale(' + lerp(0.94, 1.0, dmP).toFixed(3) + ')';
 
-  // 8. TIEMPO 3B — CTA Editorial + pulso y brillo en "LINK" (5.08s - 8.0s)
+  // TIEMPO 3B — CTA + pulso y brillo metálico en "LINK" (5.08s - 8.0s)
   const ctaP = easeOutExpo(normT(t, 5.08, 5.68));
   ctaLayer.style.opacity = ctaP.toFixed(3);
   ctaLayer.style.transform = 'translate3d(0,' + lerp(64, 0, ctaP).toFixed(2) + 'px,0)';
@@ -742,9 +766,7 @@ window.addEventListener('message', (ev) => {
 }
 
 /**
- * 3. ESCENA ANIMADA REEL TOP 3 VERSUS (10.5s, 1080x1920)
- *    - Look 1 (0–2.6s) -> Look 2 (2.6–5.2s) -> Look 3 (5.2–7.8s) -> Split 3 columnas animado + DM + Votación (7.8–10.5s)
- *    - 0% deformación, transiciones fluidas con ease-out y chips de votación con pulso
+ * 3. ESCENA ANIMADA REEL TOP 3 VERSUS (10.5s, 1080x1920) — Urban Luxury Negro & Dorado
  */
 function buildReelTop3Html({ outfits, hookTitulo, previewMode = false }) {
   const list = Array.isArray(outfits) ? outfits.slice(0, 3) : [];
@@ -797,15 +819,15 @@ ${FONTS_LINK}
     width: 1080px;
     height: 1920px;
     overflow: hidden;
-    background: var(--bg-dark);
-    color: var(--text-main);
+    background: var(--bg-black);
+    color: var(--text-white-min);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  .stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg-dark); }
+  .stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg-black); }
   .look-scene { position: absolute; inset: 0; opacity: 0; }
   .ambient-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .rt-blur { filter: blur(46px) brightness(0.36) saturate(1.12); transform: scale(1.12); }
+  .rt-blur { filter: blur(48px) brightness(0.26) saturate(0.85); transform: scale(1.12); }
   .hero-viewport {
     position: absolute; top: 200px; left: 0; width: 1080px; height: 1440px; overflow: hidden;
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 5.5%, #000 94.5%, transparent 100%);
@@ -814,26 +836,26 @@ ${FONTS_LINK}
   .hero-img { width: 100%; height: 100%; object-fit: contain; object-position: center center; display: block; will-change: transform; }
   .scrim-top {
     position: absolute; top: 0; left: 0; right: 0; height: 340px;
-    background: linear-gradient(180deg, rgba(8,10,14,0.84) 0%, rgba(8,10,14,0.38) 55%, rgba(8,10,14,0) 100%);
+    background: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(5,5,7,0.48) 55%, rgba(5,5,7,0) 100%);
   }
   .scrim-bottom {
-    position: absolute; bottom: 0; left: 0; right: 0; height: 780px;
-    background: linear-gradient(0deg, rgba(8,10,14,0.96) 0%, rgba(8,10,14,0.78) 44%, rgba(8,10,14,0.22) 76%, rgba(8,10,14,0) 100%);
+    position: absolute; bottom: 0; left: 0; right: 0; height: 800px;
+    background: linear-gradient(0deg, rgba(0,0,0,0.98) 0%, rgba(5,5,7,0.84) 44%, rgba(5,5,7,0.24) 76%, rgba(5,5,7,0) 100%);
   }
-  .grain { position: absolute; inset: 0; opacity: 0.45; mix-blend-mode: overlay; pointer-events: none; z-index: 8; }
+  .grain { position: absolute; inset: 0; opacity: 0.40; mix-blend-mode: overlay; pointer-events: none; z-index: 8; }
   .light-sweep {
     position: absolute; inset: 0; z-index: 7;
-    background: radial-gradient(circle at 50% 44%, rgba(242,213,147,0.30) 0%, rgba(255,255,255,0.06) 48%, rgba(255,255,255,0) 78%);
+    background: radial-gradient(circle at 50% 44%, rgba(249,213,129,0.26) 0%, rgba(208,157,76,0.06) 48%, rgba(0,0,0,0) 78%);
     opacity: 0; pointer-events: none;
   }
 
   .progress-track {
-    position: absolute; top: 144px; left: 48px; right: 48px; height: 4px;
-    background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; z-index: 10;
+    position: absolute; top: 144px; left: 48px; right: 48px; height: 3px;
+    background: rgba(208,157,76,0.22); border-radius: 999px; overflow: hidden; z-index: 10;
   }
   .progress-fill {
     width: 100%; height: 100%;
-    background: linear-gradient(90deg, var(--accent) 0%, var(--accent-bright) 100%);
+    background: var(--gold-gradient-h);
     transform-origin: left center; transform: scaleX(0);
   }
   .top-bar {
@@ -842,14 +864,14 @@ ${FONTS_LINK}
   }
   .brand-mark {
     display: inline-flex; align-items: center; gap: 12px;
-    font-size: 20px; font-weight: 800; letter-spacing: 4.5px; color: #ffffff;
-    text-shadow: 0 2px 14px rgba(0,0,0,0.65);
+    font-size: 19px; font-weight: 600; letter-spacing: 6px; color: var(--gold-bright);
+    text-shadow: 0 2px 14px rgba(0,0,0,0.85);
   }
-  .brand-line { width: 24px; height: 2px; background: var(--accent); display: inline-block; }
+  .brand-bar { width: 24px; height: 2px; background: var(--gold-gradient-h); display: inline-block; }
   .look-tag {
-    font-size: 17px; font-weight: 700; letter-spacing: 2.2px; color: var(--accent-bright);
-    background: rgba(10,12,16,0.58); border: 1px solid rgba(216,178,104,0.45);
-    padding: 8px 18px; border-radius: 999px;
+    font-size: 15px; font-weight: 700; letter-spacing: 3px; color: var(--gold-bright);
+    background: rgba(5,5,7,0.82); border: 1px solid var(--gold-border);
+    padding: 8px 18px; border-radius: 6px;
   }
 
   .intro-hook {
@@ -858,114 +880,125 @@ ${FONTS_LINK}
   }
   .intro-pill {
     display: inline-block;
-    background: rgba(12,15,22,0.78);
+    background: var(--surface-black-strong);
     backdrop-filter: blur(12px);
-    border: 1px solid rgba(216,178,104,0.50);
-    color: #ffffff;
+    border: 1px solid var(--gold-border-strong);
+    color: var(--gold-bright);
     font-family: var(--font-display);
-    font-size: 38px; font-weight: 700;
-    padding: 14px 34px; border-radius: 999px;
-    box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+    font-size: 46px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    padding: 12px 34px; border-radius: 10px;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.75);
   }
 
   .look-card {
     position: absolute; left: 48px; right: 165px; bottom: 368px;
-    background: var(--glass-bg);
+    background: var(--surface-black);
     backdrop-filter: blur(14px);
-    border: 1px solid var(--glass-border);
-    border-radius: 26px;
-    padding: 22px 26px;
+    border: 1px solid var(--gold-border);
+    border-left: 4px solid var(--gold-mid);
+    border-radius: 16px;
+    padding: 20px 24px;
     display: flex; align-items: center; gap: 22px;
-    box-shadow: 0 24px 56px rgba(0,0,0,0.56);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.78);
     opacity: 0;
   }
   .num-pill {
-    width: 86px; height: 86px; border-radius: 20px;
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-bright) 100%);
-    color: #0b0d11;
+    width: 84px; height: 84px; border-radius: 12px;
+    background: var(--gold-gradient);
+    color: #050507;
     font-family: var(--font-display);
-    font-size: 46px; font-weight: 800;
+    font-size: 54px; font-weight: 800;
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .look-info { flex: 1; min-width: 0; }
   .look-kw {
     display: inline-block;
-    font-size: 18px; font-weight: 800; letter-spacing: 2px;
-    color: var(--accent-bright); margin-bottom: 6px;
+    font-size: 16px; font-weight: 700; letter-spacing: 2.8px;
+    color: var(--gold-bright); margin-bottom: 5px;
   }
   .look-name {
     font-family: var(--font-display);
-    font-size: 36px; font-weight: 700; line-height: 1.12; color: #ffffff;
+    font-size: 46px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.6px; line-height: 1.04; color: var(--text-white-min);
   }
 
   /* FINALE SPLIT 3 COLUMNAS */
   .finale-scene { position: absolute; inset: 0; z-index: 5; opacity: 0; }
   .split-grid {
     position: absolute; inset: 0;
-    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;
-    background: #0a0c10;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px;
+    background: #050507;
   }
-  .split-col { position: relative; overflow: hidden; background: #141820; will-change: transform, opacity; }
+  .split-col { position: relative; overflow: hidden; background: #0b0b0f; will-change: transform, opacity; }
   .split-col img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
   .col-scrim {
     position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(8,10,14,0.80) 0%, rgba(8,10,14,0.10) 28%, rgba(8,10,14,0.16) 56%, rgba(8,10,14,0.95) 100%);
+    background: linear-gradient(180deg, rgba(0,0,0,0.86) 0%, rgba(5,5,7,0.12) 28%, rgba(5,5,7,0.18) 56%, rgba(0,0,0,0.97) 100%);
   }
   .col-badge {
     position: absolute; top: 470px; left: 50%; transform: translateX(-50%);
     display: flex; flex-direction: column; align-items: center; gap: 10px;
   }
   .col-num {
-    width: 74px; height: 74px; border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-bright) 100%);
-    color: #0b0d11;
-    font-family: var(--font-display); font-size: 42px; font-weight: 800;
+    width: 72px; height: 72px; border-radius: 12px;
+    background: var(--gold-gradient);
+    color: #050507;
+    font-family: var(--font-display); font-size: 48px; font-weight: 800;
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 12px 28px rgba(0,0,0,0.65);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.75);
   }
   .col-kw {
-    background: rgba(10,12,16,0.86); border: 1px solid rgba(255,255,255,0.22);
-    color: #ffffff; font-size: 19px; font-weight: 800; letter-spacing: 1.5px;
-    padding: 7px 14px; border-radius: 10px; white-space: nowrap;
+    background: rgba(5,5,7,0.92); border: 1px solid var(--gold-border-strong);
+    color: var(--gold-bright); font-family: var(--font-display);
+    font-size: 26px; font-weight: 700; letter-spacing: 2px;
+    padding: 5px 14px; border-radius: 7px; white-space: nowrap;
   }
 
   .dm-wrap { position: absolute; top: 238px; left: 44px; right: 44px; z-index: 12; opacity: 0; }
   .dm-banner {
-    background: rgba(18,21,29,0.90); backdrop-filter: blur(18px);
-    border: 1px solid rgba(255,255,255,0.20); border-radius: 28px;
+    background: var(--surface-black-strong); backdrop-filter: blur(18px);
+    border: 1px solid var(--gold-border-strong); border-radius: 20px;
     padding: 20px 24px; display: flex; align-items: center; gap: 20px;
-    box-shadow: 0 26px 58px rgba(0,0,0,0.65);
+    box-shadow: 0 28px 64px rgba(0,0,0,0.82);
   }
   .dm-avatar {
-    width: 72px; height: 72px; border-radius: 20px;
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-bright) 100%);
-    color: #0b0d11; font-family: var(--font-display); font-size: 32px; font-weight: 800;
+    width: 72px; height: 72px; border-radius: 16px;
+    background: #030305; border: 1.5px solid var(--gold-mid);
+    font-family: var(--font-display); font-size: 38px; font-weight: 800;
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .dm-avatar span {
+    background: var(--gold-gradient);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
   }
   .dm-body { flex: 1; }
   .dm-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
-  .dm-sender { font-size: 22px; font-weight: 800; color: #ffffff; }
-  .dm-time { font-size: 18px; color: rgba(203,213,225,0.75); }
-  .dm-msg { font-size: 22px; line-height: 1.24; color: #e2e8f0; }
+  .dm-sender { font-size: 19px; font-weight: 700; letter-spacing: 1.5px; color: var(--gold-bright); text-transform: uppercase; }
+  .dm-time { font-size: 16px; color: var(--text-muted-gold); }
+  .dm-msg { font-size: 20px; line-height: 1.28; color: var(--text-white-min); }
 
   .vote-cta {
     position: absolute; left: 48px; right: 165px; bottom: 362px; z-index: 11;
-    background: var(--glass-strong); backdrop-filter: blur(16px);
-    border: 1px solid rgba(216,178,104,0.48); border-radius: 28px;
+    background: var(--surface-black-strong); backdrop-filter: blur(16px);
+    border: 1.5px solid var(--gold-border-strong); border-radius: 20px;
     padding: 26px 28px; text-align: center;
-    box-shadow: 0 26px 64px rgba(0,0,0,0.68); opacity: 0;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.85); opacity: 0;
   }
   .vote-title {
-    font-family: var(--font-display); font-size: 42px; font-weight: 700;
-    color: #ffffff; margin-bottom: 16px;
+    font-family: var(--font-display); font-size: 52px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 1px;
+    color: var(--text-white-min); margin-bottom: 16px;
   }
   .vote-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
   .vote-chip {
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-bright) 100%);
-    color: #0b0d11; font-size: 26px; font-weight: 800; letter-spacing: 1.5px;
-    padding: 11px 22px; border-radius: 13px;
+    background: var(--gold-gradient);
+    color: #050507; font-family: var(--font-display);
+    font-size: 36px; font-weight: 800; letter-spacing: 2px;
+    padding: 9px 24px; border-radius: 9px;
   }
-  .vote-sub { font-size: 21px; font-weight: 600; color: var(--text-muted); }
+  .vote-sub { font-size: 19px; font-weight: 500; color: var(--text-champagne); }
 </style>
 </head>
 <body>
@@ -980,7 +1013,7 @@ ${FONTS_LINK}
     <div id="grain" class="grain"></div>
     <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
     <div class="top-bar">
-      <div class="brand-mark"><span class="brand-line"></span>BUENA FACHA</div>
+      <div class="brand-mark"><span class="brand-bar"></span>BUENA FACHA</div>
       <div class="look-tag">1 · 2 · 3 VERSUS</div>
     </div>
 
@@ -990,13 +1023,13 @@ ${FONTS_LINK}
 
     <div id="dmWrap" class="dm-wrap">
       <div class="dm-banner">
-        <div class="dm-avatar">BF</div>
+        <div class="dm-avatar"><span>BF</span></div>
         <div class="dm-body">
           <div class="dm-head">
             <div class="dm-sender">Buena Facha · DM</div>
             <div class="dm-time">ahora</div>
           </div>
-          <div class="dm-msg">¡Listo! Aquí tienes el enlace directo del look que elegiste en Mercado Libre 👇</div>
+          <div class="dm-msg">¡Listo! Aquí tienes los enlaces directos del look que elegiste 👇</div>
         </div>
       </div>
     </div>
@@ -1006,7 +1039,7 @@ ${FONTS_LINK}
       <div class="vote-row">
         ${kws.map((k, idx) => `<div class="vote-chip" id="vchip_${idx}">${escapeHtml(k)}</div>`).join('')}
       </div>
-      <div class="vote-sub">Comenta tu favorito y recibe el enlace directo por DM 📩</div>
+      <div class="vote-sub">Comenta tu favorito y recibe el enlace directo por DM</div>
     </div>
   </div>
 
@@ -1041,19 +1074,16 @@ window.__seek = function(tRaw) {
   const f = Math.floor(t * 24);
   grainEl.style.backgroundPosition = ((f * 37) % 160) + 'px ' + ((f * 61) % 160) + 'px';
 
-  // Destello suave en cortes (2.6s, 5.2s, 7.8s)
   const s1 = Math.sin(normT(t, 2.48, 2.74) * Math.PI);
   const s2 = Math.sin(normT(t, 5.08, 5.34) * Math.PI);
   const s3 = Math.sin(normT(t, 7.68, 7.96) * Math.PI);
   lightSweep.style.opacity = Math.max(s1, s2, s3).toFixed(3);
 
-  // Hook inicial flotante (0.0 - 2.45s)
   const ihIn = easeOutExpo(normT(t, 0.05, 0.55));
   const ihOut = easeInCubic(normT(t, 2.15, 2.50));
   introHook.style.opacity = (ihIn * (1 - ihOut)).toFixed(3);
   introHook.style.transform = 'translate3d(0,' + (lerp(-24, 0, ihIn) - 18 * ihOut).toFixed(2) + 'px,0)';
 
-  // 3 looks individuales con crossfade suave y zoom sin deformación
   scenes.forEach((s, idx) => {
     const fadeIn = idx === 0 ? 1 : easeOutCubic(normT(t, s.start - 0.12, s.start + 0.18));
     const fadeOut = easeInCubic(normT(t, s.end - 0.14, s.end + 0.14));
@@ -1075,7 +1105,6 @@ window.__seek = function(tRaw) {
     }
   });
 
-  // Finale Split 3 columnas (7.72s - 10.5s)
   const finIn = easeOutCubic(normT(t, 7.72, 8.05));
   finaleScene.style.opacity = finIn.toFixed(3);
   scenes.forEach((s, idx) => {
@@ -1085,13 +1114,11 @@ window.__seek = function(tRaw) {
     s.col.style.transform = 'translate3d(0,' + lerp(65, 0, cp).toFixed(2) + 'px,0)';
   });
 
-  // Notificación DM en el cierre (8.10s - 10.5s)
   const dmP = easeOutBack(normT(t, 8.10, 8.68));
   const dmOp = easeOutCubic(normT(t, 8.10, 8.35));
   dmWrap.style.opacity = dmOp.toFixed(3);
   dmWrap.style.transform = 'translate3d(0,' + lerp(-180, 0, dmP).toFixed(2) + 'px,0) scale(' + lerp(0.94, 1.0, dmP).toFixed(3) + ')';
 
-  // CTA Votación (7.95s - 10.5s)
   const vIn = easeOutExpo(normT(t, 7.95, 8.50));
   voteCta.style.opacity = vIn.toFixed(3);
   voteCta.style.transform = 'translate3d(0,' + lerp(58, 0, vIn).toFixed(2) + 'px,0)';
@@ -1116,13 +1143,19 @@ window.addEventListener('message', (ev) => {
 }
 
 /**
- * 4. Portada estática 9:16 editorial para Instagram Reels (cover_url)
+ * 4. Portada estática 9:16 Urban Luxury Negro & Dorado para Instagram Reels (cover_url)
  */
 function buildProCoverHtml({ outfit, hookTitulo, visibleCount, imageSrc, bgBlurSrc }) {
   const idLabel = String(outfit.id_outfit || '').trim().toUpperCase();
   const ocasion = String(outfit.ocasion || outfit.estilo || 'LOOKBOOK').split(':')[0].trim().toUpperCase().slice(0, 26);
   const bgSrc = bgBlurSrc || imageSrc || '';
   const needsBlur = !bgBlurSrc && Boolean(imageSrc);
+
+  const words = String(hookTitulo || outfit.nombre || '').trim().split(/\s+/).filter(Boolean);
+  const titleHtml = words.map((w, idx) => {
+    const isGold = words.length >= 4 && (idx === words.length - 1 || idx === words.length - 2);
+    return isGold ? `<span class="gold-word">${escapeHtml(w)}</span>` : escapeHtml(w);
+  }).join(' ');
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -1132,20 +1165,25 @@ ${FONTS_LINK}
 <style>
   ${THEME_CSS}
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg-dark); color: #fff; font-family: var(--font-sans); }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg-black); color: var(--text-white-min); font-family: var(--font-sans); }
   .stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
-  .ambient-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; ${needsBlur ? 'filter: blur(46px) brightness(0.36); transform: scale(1.12);' : ''} }
+  .ambient-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; ${needsBlur ? 'filter: blur(48px) brightness(0.26) saturate(0.85); transform: scale(1.12);' : ''} }
   .hero { position: absolute; top: 200px; left: 0; width: 1080px; height: 1440px; object-fit: contain; object-position: center center; }
-  .scrim-top { position: absolute; top: 0; left: 0; right: 0; height: 340px; background: linear-gradient(180deg, rgba(8,10,14,0.84) 0%, rgba(8,10,14,0) 100%); }
-  .scrim-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 780px; background: linear-gradient(0deg, rgba(8,10,14,0.96) 0%, rgba(8,10,14,0.78) 44%, rgba(8,10,14,0) 100%); }
+  .scrim-top { position: absolute; top: 0; left: 0; right: 0; height: 340px; background: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(5,5,7,0) 100%); }
+  .scrim-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 800px; background: linear-gradient(0deg, rgba(0,0,0,0.98) 0%, rgba(5,5,7,0.84) 44%, rgba(5,5,7,0) 100%); }
   .top-bar { position: absolute; top: 168px; left: 48px; right: 48px; display: flex; justify-content: space-between; align-items: center; }
-  .brand-mark { display: inline-flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 800; letter-spacing: 4.5px; }
-  .brand-line { width: 24px; height: 2px; background: var(--accent); display: inline-block; }
-  .look-tag { font-size: 17px; font-weight: 700; letter-spacing: 2.5px; color: var(--accent-bright); background: rgba(10,12,16,0.52); border: 1px solid rgba(216,178,104,0.42); padding: 8px 18px; border-radius: 999px; }
-  .safe-box { position: absolute; left: 54px; right: 54px; bottom: 385px; }
-  .eyebrow { display: inline-flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 800; letter-spacing: 3px; color: var(--accent-bright); margin-bottom: 18px; }
-  .eyebrow::before { content: ''; width: 34px; height: 2px; background: var(--accent); display: inline-block; }
-  .headline { font-family: var(--font-display); font-size: 68px; line-height: 1.05; font-weight: 700; text-shadow: 0 10px 32px rgba(0,0,0,0.75); }
+  .brand-mark { display: inline-flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 600; letter-spacing: 6px; color: var(--gold-bright); }
+  .brand-bar { width: 24px; height: 2px; background: var(--gold-gradient-h); display: inline-block; }
+  .look-tag { font-size: 15px; font-weight: 700; letter-spacing: 3px; color: var(--gold-bright); background: rgba(5,5,7,0.80); border: 1px solid var(--gold-border); padding: 8px 18px; border-radius: 6px; }
+  .safe-box { position: absolute; left: 52px; right: 52px; bottom: 382px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700; letter-spacing: 3.5px; color: var(--gold-bright); margin-bottom: 16px; }
+  .eyebrow::before { content: ''; width: 30px; height: 2px; background: var(--gold-gradient-h); display: inline-block; }
+  .headline { font-family: var(--font-display); font-size: 86px; line-height: 0.96; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; text-shadow: 0 10px 32px rgba(0,0,0,0.88); }
+  .gold-word {
+    background: var(--gold-gradient);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+  }
 </style>
 </head>
 <body>
@@ -1155,12 +1193,12 @@ ${FONTS_LINK}
     <div class="scrim-top"></div>
     <div class="scrim-bottom"></div>
     <div class="top-bar">
-      <div class="brand-mark"><span class="brand-line"></span>BUENA FACHA${idLabel ? ' · ' + escapeHtml(idLabel) : ''}</div>
+      <div class="brand-mark"><span class="brand-bar"></span>BUENA FACHA${idLabel ? ' · ' + escapeHtml(idLabel) : ''}</div>
       <div class="look-tag">${visibleCount} PIEZAS</div>
     </div>
     <div class="safe-box">
       <div class="eyebrow">${escapeHtml(ocasion)}</div>
-      <div class="headline">${escapeHtml(hookTitulo)}</div>
+      <div class="headline">${titleHtml}</div>
     </div>
   </div>
 </body>
